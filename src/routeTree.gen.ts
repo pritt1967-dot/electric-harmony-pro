@@ -14,20 +14,15 @@ import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactCardRouteImport } from './routes/contact-card'
-import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OtzyvyRouteImport } from './routes/otzyvy'
 import { Route as PricesRouteImport } from './routes/prices'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as KlientTokenRouteImport } from './routes/klient.$token'
 import { Route as RabotyIndexRouteImport } from './routes/raboty.index'
 import { Route as RabotySlugRouteImport } from './routes/raboty.$slug'
 import { Route as SmetaTokenRouteImport } from './routes/smeta.$token'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
-import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedEstimateIdRouteImport } from './routes/_authenticated/estimate.$id'
 import { Route as ApiPublicContactCardDotpdfRouteImport } from './routes/api/public/contact-card[.]pdf'
 import { Route as ApiPublicFinanceHealthRouteImport } from './routes/api/public/finance-health'
@@ -61,11 +56,6 @@ const ContactCardRoute = ContactCardRouteImport.update({
   path: '/contact-card',
   getParentRoute: () => rootRouteImport,
 } as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OtzyvyRoute = OtzyvyRouteImport.update({
   id: '/otzyvy',
   path: '/otzyvy',
@@ -81,18 +71,6 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const Char91DotwellKnownChar93OauthProtectedResourceRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -123,17 +101,6 @@ const VerifyIdRoute = VerifyIdRouteImport.update({
   path: '/verify/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AuthenticatedEstimateIdRoute = AuthenticatedEstimateIdRouteImport.update({
   id: '/estimate/$id',
   path: '/estimate/$id',
@@ -182,20 +149,15 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/contact-card': typeof ContactCardRoute
-  '/mcp': typeof McpRoute
   '/otzyvy': typeof OtzyvyRoute
   '/prices': typeof PricesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/klient/$token': typeof KlientTokenRoute
   '/raboty/$slug': typeof RabotySlugRoute
   '/smeta/$token': typeof SmetaTokenRoute
   '/verify/$id': typeof VerifyIdRoute
   '/raboty/': typeof RabotyIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/estimate/$id': typeof AuthenticatedEstimateIdRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
@@ -210,20 +172,15 @@ export interface FileRoutesByTo {
   '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/contact-card': typeof ContactCardRoute
-  '/mcp': typeof McpRoute
   '/otzyvy': typeof OtzyvyRoute
   '/prices': typeof PricesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/klient/$token': typeof KlientTokenRoute
   '/raboty/$slug': typeof RabotySlugRoute
   '/smeta/$token': typeof SmetaTokenRoute
   '/verify/$id': typeof VerifyIdRoute
   '/raboty': typeof RabotyIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/estimate/$id': typeof AuthenticatedEstimateIdRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
@@ -240,20 +197,15 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/contact-card': typeof ContactCardRoute
-  '/mcp': typeof McpRoute
   '/otzyvy': typeof OtzyvyRoute
   '/prices': typeof PricesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/klient/$token': typeof KlientTokenRoute
   '/raboty/$slug': typeof RabotySlugRoute
   '/smeta/$token': typeof SmetaTokenRoute
   '/verify/$id': typeof VerifyIdRoute
   '/raboty/': typeof RabotyIndexRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/estimate/$id': typeof AuthenticatedEstimateIdRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
@@ -270,20 +222,15 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/auth'
     | '/contact-card'
-    | '/mcp'
     | '/otzyvy'
     | '/prices'
     | '/sitemap.xml'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/klient/$token'
     | '/raboty/$slug'
     | '/smeta/$token'
     | '/verify/$id'
     | '/raboty/'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/estimate/$id'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
@@ -298,20 +245,15 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/auth'
     | '/contact-card'
-    | '/mcp'
     | '/otzyvy'
     | '/prices'
     | '/sitemap.xml'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/klient/$token'
     | '/raboty/$slug'
     | '/smeta/$token'
     | '/verify/$id'
     | '/raboty'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/estimate/$id'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
@@ -327,20 +269,15 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/auth'
     | '/contact-card'
-    | '/mcp'
     | '/otzyvy'
     | '/prices'
     | '/sitemap.xml'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/klient/$token'
     | '/raboty/$slug'
     | '/smeta/$token'
     | '/verify/$id'
     | '/raboty/'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/estimate/$id'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
@@ -357,19 +294,14 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   AuthRoute: typeof AuthRoute
   ContactCardRoute: typeof ContactCardRoute
-  McpRoute: typeof McpRoute
   OtzyvyRoute: typeof OtzyvyRoute
   PricesRoute: typeof PricesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
-  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   KlientTokenRoute: typeof KlientTokenRoute
   RabotySlugRoute: typeof RabotySlugRoute
   SmetaTokenRoute: typeof SmetaTokenRoute
   VerifyIdRoute: typeof VerifyIdRoute
   RabotyIndexRoute: typeof RabotyIndexRoute
-  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
-  Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicContactCardDotpdfRoute: typeof ApiPublicContactCardDotpdfRoute
   ApiPublicFinanceHealthRoute: typeof ApiPublicFinanceHealthRoute
   ApiPublicSupabaseKeepaliveRoute: typeof ApiPublicSupabaseKeepaliveRoute
@@ -416,13 +348,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactCardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/otzyvy': {
       id: '/otzyvy'
       path: '/otzyvy'
@@ -442,20 +367,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/list-tools': {
-      id: '/.mcp/list-tools'
-      path: '/.mcp/list-tools'
-      fullPath: '/.mcp/list-tools'
-      preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -498,20 +409,6 @@ declare module '@tanstack/react-router' {
       path: '/verify/$id'
       fullPath: '/verify/$id'
       preLoaderRoute: typeof VerifyIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/estimate/$id': {
@@ -592,20 +489,14 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   AuthRoute: AuthRoute,
   ContactCardRoute: ContactCardRoute,
-  McpRoute: McpRoute,
   OtzyvyRoute: OtzyvyRoute,
   PricesRoute: PricesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
-  Char91DotwellKnownChar93OauthProtectedResourceRoute:
-    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   KlientTokenRoute: KlientTokenRoute,
   RabotySlugRoute: RabotySlugRoute,
   SmetaTokenRoute: SmetaTokenRoute,
   VerifyIdRoute: VerifyIdRoute,
   RabotyIndexRoute: RabotyIndexRoute,
-  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
-  Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicContactCardDotpdfRoute: ApiPublicContactCardDotpdfRoute,
   ApiPublicFinanceHealthRoute: ApiPublicFinanceHealthRoute,
   ApiPublicSupabaseKeepaliveRoute: ApiPublicSupabaseKeepaliveRoute,
