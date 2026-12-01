@@ -49,6 +49,10 @@ export default defineConfig({
       server: { entry: "./server.ts" },
     }),
     viteReact(),
-    nitro({ preset: "node_server" }),
+    nitro(
+      process.env.NITRO_PRESET || !process.env.LOVABLE_SANDBOX
+        ? { preset: process.env.NITRO_PRESET || "node_server" }
+        : { preset: "cloudflare-module", output: { dir: "dist" } },
+    ),
   ],
 });
