@@ -140,7 +140,8 @@ export async function buildImportPlan(
         if (previous && previous.project_id !== targetId) throw new Error(`Фото ${source.id} уже привязано к другому объекту`);
         const storagePath = previous?.storage_path || targetStoragePath(source.source_storage_path, work.id, targetId);
         const pathOwner = current.images.find((row) => row.storage_path === storagePath && row.id !== source.id);
-        if (pathOwner) throw new Error(`Путь фото уже занят другой записью: ${storagePath}`);
+        const posterOwner = current.videos.find((row) => row.poster_path === storagePath);
+        if (pathOwner || posterOwner) throw new Error(`Путь фото уже занят другой записью: ${storagePath}`);
         const bytes = requiredArchiveFile(archive, source.file);
         const mime = imageMime(bytes);
         if (!mime) throw new Error(`Неизвестный формат фото: ${source.file}`);
@@ -175,9 +176,9 @@ export async function buildImportPlan(
         let poster: PlannedVideo["poster"];
         if (source.poster_file) {
           const posterPath = previous?.poster_path || targetStoragePath(source.source_poster_storage_path, work.id, targetId);
-          const posterOwner = current.images.find((row) => row.storage_path === posterPath)
-            ?? current.videos.find((row) => row.poster_path === posterPath && row.id !== source.id);
-          if (posterOwner && posterOwner.id !== source.id) throw new Error(`Путь обложки видео уже занят: ${posterPath}`);
+          const imagePosterOwner = current.images.find((row) => row.storage_path === posterPath);
+          const videoPosterOwner = current.videos.find((row) => row.poster_path === posterPath && row.id !== source.id);
+          if (imagePosterOwner || videoPosterOwner) throw new Error(`Путь обложки видео уже занят: ${posterPath}`);
           const posterBytes = requiredArchiveFile(archive, source.poster_file);
           poster = { bucket: "projects", storagePath: posterPath, bytes: posterBytes, sha256: await sha256Hex(posterBytes) };
         }
@@ -413,6 +414,10 @@ export async function executeProjectImport(
   return report;
 }
 
+export function assertProjectImportAdminRole(isAdmin: boolean): void {
+  if (!isAdmin) throw new Error("FORBIDDEN");
+}
+
 export async function authenticateProjectImportAdmin(request: Request): Promise<SupabaseClient<Database>> {
   const authorization = request.headers.get("authorization") ?? "";
   if (!authorization.startsWith("Bearer ")) throw new Error("UNAUTHORIZED");
@@ -435,6 +440,6 @@ export async function authenticateProjectImportAdmin(request: Request): Promise<
   if (claims.error || !claims.data?.claims.sub) throw new Error("UNAUTHORIZED");
   const role = await supabase.rpc("has_role", { _user_id: claims.data.claims.sub, _role: "admin" });
   if (role.error) throw new Error("Не удалось проверить роль администратора");
-  if (!role.data) throw new Error("FORBIDDEN");
+  assertProjectImportAdminRole(Boolean(role.data));
   return supabase;
 }

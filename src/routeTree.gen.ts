@@ -24,6 +24,7 @@ import { Route as RabotySlugRouteImport } from './routes/raboty.$slug'
 import { Route as SmetaTokenRouteImport } from './routes/smeta.$token'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as AuthenticatedEstimateIdRouteImport } from './routes/_authenticated/estimate.$id'
+import { Route as ApiAdminProjectImportRouteImport } from './routes/api/admin/project-import'
 import { Route as ApiPublicContactCardDotpdfRouteImport } from './routes/api/public/contact-card[.]pdf'
 import { Route as ApiPublicFinanceHealthRouteImport } from './routes/api/public/finance-health'
 import { Route as ApiPublicSupabaseKeepaliveRouteImport } from './routes/api/public/supabase-keepalive'
@@ -106,6 +107,11 @@ const AuthenticatedEstimateIdRoute = AuthenticatedEstimateIdRouteImport.update({
   path: '/estimate/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAdminProjectImportRoute = ApiAdminProjectImportRouteImport.update({
+  id: '/api/admin/project-import',
+  path: '/api/admin/project-import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicContactCardDotpdfRoute =
   ApiPublicContactCardDotpdfRouteImport.update({
     id: '/api/public/contact-card.pdf',
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/verify/$id': typeof VerifyIdRoute
   '/raboty/': typeof RabotyIndexRoute
   '/estimate/$id': typeof AuthenticatedEstimateIdRoute
+  '/api/admin/project-import': typeof ApiAdminProjectImportRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/verify/$id': typeof VerifyIdRoute
   '/raboty': typeof RabotyIndexRoute
   '/estimate/$id': typeof AuthenticatedEstimateIdRoute
+  '/api/admin/project-import': typeof ApiAdminProjectImportRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/verify/$id': typeof VerifyIdRoute
   '/raboty/': typeof RabotyIndexRoute
   '/_authenticated/estimate/$id': typeof AuthenticatedEstimateIdRoute
+  '/api/admin/project-import': typeof ApiAdminProjectImportRoute
   '/api/public/contact-card.pdf': typeof ApiPublicContactCardDotpdfRoute
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/raboty/'
     | '/estimate/$id'
+    | '/api/admin/project-import'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/raboty'
     | '/estimate/$id'
+    | '/api/admin/project-import'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/raboty/'
     | '/_authenticated/estimate/$id'
+    | '/api/admin/project-import'
     | '/api/public/contact-card.pdf'
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
@@ -302,6 +314,7 @@ export interface RootRouteChildren {
   SmetaTokenRoute: typeof SmetaTokenRoute
   VerifyIdRoute: typeof VerifyIdRoute
   RabotyIndexRoute: typeof RabotyIndexRoute
+  ApiAdminProjectImportRoute: typeof ApiAdminProjectImportRoute
   ApiPublicContactCardDotpdfRoute: typeof ApiPublicContactCardDotpdfRoute
   ApiPublicFinanceHealthRoute: typeof ApiPublicFinanceHealthRoute
   ApiPublicSupabaseKeepaliveRoute: typeof ApiPublicSupabaseKeepaliveRoute
@@ -418,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstimateIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/admin/project-import': {
+      id: '/api/admin/project-import'
+      path: '/api/admin/project-import'
+      fullPath: '/api/admin/project-import'
+      preLoaderRoute: typeof ApiAdminProjectImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/contact-card.pdf': {
       id: '/api/public/contact-card.pdf'
       path: '/api/public/contact-card.pdf'
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   SmetaTokenRoute: SmetaTokenRoute,
   VerifyIdRoute: VerifyIdRoute,
   RabotyIndexRoute: RabotyIndexRoute,
+  ApiAdminProjectImportRoute: ApiAdminProjectImportRoute,
   ApiPublicContactCardDotpdfRoute: ApiPublicContactCardDotpdfRoute,
   ApiPublicFinanceHealthRoute: ApiPublicFinanceHealthRoute,
   ApiPublicSupabaseKeepaliveRoute: ApiPublicSupabaseKeepaliveRoute,

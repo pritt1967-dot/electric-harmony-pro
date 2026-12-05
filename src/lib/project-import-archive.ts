@@ -50,7 +50,7 @@ const workSchema = z.object({
   description: TEXT,
   location: SHORT_TEXT,
   work_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  cover_image: z.string().max(2_000),
+  cover_image: z.string().max(2_000).nullable(),
   sort_order: z.number().int().min(-1_000_000).max(1_000_000),
   is_published: z.boolean(),
   created_at: DATE_TIME,
