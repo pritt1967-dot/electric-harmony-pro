@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * Public read-only image proxy for the private "projects" storage bucket.
- * Only serves objects from that bucket, never accepts writes.
+ * The server verifies publication before using its private Storage access.
  */
 export const Route = createFileRoute("/api/public/photo/$")({
   server: {
@@ -13,11 +13,15 @@ export const Route = createFileRoute("/api/public/photo/$")({
           return new Response("Not found", { status: 404 });
         }
 
-        const { createPublicSupabaseClient } = await import(
-          "@/lib/supabase-public"
-        );
-        const supabase = createPublicSupabaseClient();
-        const { data, error } = await supabase.storage
+        const [{ supabaseAdmin }, media] = await Promise.all([
+          import("@/integrations/supabase/client.server"),
+          import("@/lib/public-project-media.server"),
+        ]);
+        const queries = media.createPublicProjectMediaQueries(supabaseAdmin);
+        if (!(await media.canServePublicProjectPhoto(queries, path))) {
+          return new Response("Not found", { status: 404 });
+        }
+        const { data, error } = await supabaseAdmin.storage
           .from("projects")
           .download(path);
 
