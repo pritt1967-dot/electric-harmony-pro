@@ -1,4 +1,10 @@
 #!/bin/sh
 set -eu
-# Run from the production installation root. Keep existing global environment.
-exec node --env-file=.env.portfolio.production .output/server/index.mjs
+
+# Resolve the installation root from this script, not from ISPmanager's current directory.
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+APP_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+cd "$APP_ROOT"
+
+# Keep the existing process environment: ISPmanager variables take precedence over the file.
+exec node --env-file="$APP_ROOT/.env.portfolio.production" "$APP_ROOT/.output/server/index.mjs"
