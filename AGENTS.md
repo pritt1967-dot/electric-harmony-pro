@@ -32,3 +32,6 @@ Tuqo deployment test
 - Project photo saves use a user/project/file-hash scoped pending identity and fixed metadata UUID; recover ambiguous writes by reads, never automatic re-upload, so browser reloads cannot silently duplicate stored photos.
 - Portfolio ZIP imports run only through the admin-bearer server route with existing RLS, verify the archive CHECKSUMS.txt, require a read-only preview plus downloaded backup and explicit confirmation, preserve matched UUIDs/public URLs, and never delete old Storage files.
 - Public portfolio reads (list, detail, homepage projects and sitemap) use an atomic server-only PORTFOLIO_* override; private portfolio media relays through the configured source's publication-checked public endpoints, so no global database keys, admin writes or Storage policies change.
+
+- REG.RU builds must set VITE_SUPABASE_URL/_PUBLISHABLE_KEY/_PROJECT_ID to the main site database, because the sandbox .env bakes the Lovable Cloud preview database into the browser bundle.
+- Production portfolio uses own-Storage mode (PORTFOLIO_MEDIA_ORIGIN equals PORTFOLIO_SUPABASE_URL) with PORTFOLIO_SUPABASE_SERVER_KEY_VAR naming an existing server variable, so the main database's RLS needs no change and no secret is written to files.

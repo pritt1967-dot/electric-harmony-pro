@@ -36,7 +36,15 @@ export function createPublicProjectMediaQueries(
         .eq("poster_path", path)
         .eq("projects.is_published", true)
         .limit(1);
-      return !error && Boolean(data?.length);
+      if (!error) return Boolean(data?.length);
+      // Older schemas have no poster_path column; their poster_url names the same file.
+      const legacy = await supabase
+        .from("project_videos")
+        .select("id, projects!inner(is_published)")
+        .eq("poster_url", `/api/public/photo/${path}`)
+        .eq("projects.is_published", true)
+        .limit(1);
+      return !legacy.error && Boolean(legacy.data?.length);
     },
     async hasPublishedReview(path) {
       if (!path) return false;
