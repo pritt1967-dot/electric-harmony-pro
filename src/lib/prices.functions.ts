@@ -32,7 +32,7 @@ export const getPublicPrices = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicPriceItem[]> => {
     const supabase = createPublicSupabaseClient();
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("price_items")
       .select(
         "id, name, description, unit, price, price_from, in_calculator, public_category, sort_order",
@@ -40,6 +40,18 @@ export const getPublicPrices = createServerFn({ method: "GET" }).handler(
       .eq("is_public", true)
       .order("sort_order", { ascending: true })
       .order("price", { ascending: true });
+
+    // Не маскируем сбой БД пустым прайсом: TanStack Router покажет
+    // errorComponent с причиной, а не сообщение об отсутствии позиций.
+    if (error) {
+      console.error("[getPublicPrices] Failed to load public price list", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error(`Не удалось загрузить прайс-лист: ${error.message}`);
+    }
 
     return (data ?? []).map((r) => ({
       ...r,
