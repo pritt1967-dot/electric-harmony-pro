@@ -41,3 +41,15 @@ node --env-file=.env.portfolio.production .output/server/index.mjs
 `scripts/portfolio-migration/migrate-to-main.ts` — повторяемый перенос из архива SM-ELECTRIC-WORKS-EXPORT: сверка по ID/slug, проверка SHA-256 каждого файла, без перезаписи и удаления. Повторный запуск: 0 новых файлов, 17 обновлённых работ, количество строк не меняется.
 
 Сборка для REG.RU: `NITRO_PRESET=node-server`, без `LOVABLE_SANDBOX`/`DEV_SERVER__PROJECT_PATH`, и `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`/`VITE_SUPABASE_PROJECT_ID` основного сайта — иначе браузерная часть подключится к базе предпросмотра.
+
+## ISPmanager запускает `npm start`
+
+ISPmanager на REG.RU запускает приложение через `npm start`, то есть берёт команду из `package.json`.
+Поэтому в `package.json` в корне сайта должно быть:
+
+```json
+"start": "sh scripts/start-portfolio-production.sh",
+```
+
+Если там осталось `"start": "node .output/server/index.mjs"`, файл `.env.portfolio.production` не читается,
+и раздел «Работы» показывает «Объекты скоро появятся».
