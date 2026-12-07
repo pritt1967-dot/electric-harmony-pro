@@ -9,11 +9,14 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/video/$")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const path = (params as { _splat?: string })._splat ?? "";
         if (!path || path.includes("..") || !/\.(mp4|webm|mov)$/i.test(path)) {
           return new Response("Not found", { status: 404 });
         }
+        const { serveConfiguredPortfolioMedia } = await import('@/lib/portfolio-backend.server');
+        const portfolioVideo = await serveConfiguredPortfolioMedia('video', path, request.url);
+        if (portfolioVideo) return portfolioVideo;
         const [{ supabaseAdmin }, media] = await Promise.all([
           import("@/integrations/supabase/client.server"),
           import("@/lib/public-project-media.server"),

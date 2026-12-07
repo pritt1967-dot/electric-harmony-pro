@@ -84,6 +84,8 @@ const PRICE_DIRECTIONS: { key: string; title: string; category: string }[] = [
 export const getSiteData = createServerFn({ method: "GET" }).handler(
   async (): Promise<SiteData> => {
     const supabase = createPublicSupabaseClient();
+    const { createPortfolioPublicClient } = await import('./portfolio-backend.server');
+    const portfolio = createPortfolioPublicClient();
 
     const [services, reviews, content, projects, prices] = await Promise.all([
       supabase
@@ -95,7 +97,7 @@ export const getSiteData = createServerFn({ method: "GET" }).handler(
         .select("id, name, role, text, sort_order")
         .order("sort_order", { ascending: true }),
       supabase.from("site_content").select("key, value"),
-      supabase
+      portfolio
         .from("projects")
         .select(
           "id, slug, title, description, location, category, customer_name, work_date, cover_image, sort_order, project_images(id, image_url, caption, alt, sort_order)",

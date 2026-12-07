@@ -3,7 +3,6 @@ import type {} from "@tanstack/react-start";
 
 import { SERVICE_PAGES } from "@/lib/services-seo";
 import { SITE_URL } from "@/lib/seo";
-import { createPublicSupabaseClient } from "@/lib/supabase-public";
 
 interface SitemapEntry {
   path: string;
@@ -28,7 +27,8 @@ export const Route = createFileRoute("/sitemap.xml")({
         ];
 
         try {
-          const supabase = createPublicSupabaseClient();
+          const { createPortfolioPublicClient } = await import('@/lib/portfolio-backend.server');
+          const supabase = createPortfolioPublicClient();
           const { data } = await supabase
             .from("projects")
             .select("slug")

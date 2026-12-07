@@ -51,7 +51,8 @@ const PROJECT_FIELDS =
 
 export const getWorks = createServerFn({ method: "GET" }).handler(
   async (): Promise<WorkProject[]> => {
-    const supabase = createPublicSupabaseClient();
+    const { createPortfolioPublicClient } = await import('./portfolio-backend.server');
+    const supabase = createPortfolioPublicClient();
 
     // Do not use PostgREST embedded relations here. The site must remain
     // independent from the timing/state of PostgREST's relationship cache.
