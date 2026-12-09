@@ -10,6 +10,14 @@ export async function proxySiteBackend(request: Request, splat: string, config: 
   if (!path || path.includes("..") || !ALLOWED_PREFIXES.some((prefix) => path.startsWith(prefix))) {
     return new Response("Not found", { status: 404 });
   }
+  // Retired bootstrap must not remain reachable on an independently hosted
+  // backend that has not yet applied the database hardening migration.
+  let decodedPath: string;
+  try { decodedPath = decodeURIComponent(path); }
+  catch { return new Response("Not found", { status: 404 }); }
+  if (/^rest\/v1\/rpc\/claim_first_admin\/?$/.test(decodedPath)) {
+    return Response.json({ message: "Нет доступа" }, { status: 403, headers: { "cache-control": "no-store" } });
+  }
   const target = new URL(`${config.url.replace(/\/+$/, "")}/${path}`);
   target.search = new URL(request.url).search;
   const headers = new Headers();

@@ -5,6 +5,19 @@ import { projectRequestError } from "./project-request-error";
 
 const config = { url: "https://backend.example", key: "public-test-key" };
 
+test("retired admin bootstrap is blocked before forwarding caller credentials", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return Response.json({ ok: true }); };
+  try {
+    for (const path of ["rest/v1/rpc/claim_first_admin", "rest/v1/rpc/claim_first_admin/", "rest/v1/rpc/%63laim_first_admin", "rest/v1/rpc%2Fclaim_first_admin"]) {
+      const response = await proxySiteBackend(new Request(`https://site.example/api/public/sb/${path}`, { method: "POST", headers: { authorization: "Bearer ordinary-user" }, body: "{}" }), path, config);
+      assert.equal(response.status, 403);
+    }
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = original; }
+});
+
 test("project PATCH forwards only caller credentials and text, preserves returned row", async () => {
   const original = globalThis.fetch;
   let calls = 0;
