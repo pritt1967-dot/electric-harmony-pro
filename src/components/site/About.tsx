@@ -1,11 +1,12 @@
 import { Reveal } from "./Reveal";
 import { Eyebrow } from "./SectionHeading";
-import { CONTACTS } from "./contacts";
+
+const SECTION_TITLES = new Set(["Что мы делаем", "Наш подход", "География работ"]);
 
 export function About({ title, text }: { title: string; text: string }) {
   return (
     <section id="about" className="scroll-mt-24 bg-background py-20 lg:py-28">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
+      <div className="mx-auto grid max-w-7xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
         <Reveal>
           <div className="overflow-hidden rounded-3xl border border-border soft-shadow">
             <img
@@ -18,26 +19,26 @@ export function About({ title, text }: { title: string; text: string }) {
         </Reveal>
         <Reveal delay={100}>
           <Eyebrow>О компании</Eyebrow>
-          <h2 className="mt-5 text-[clamp(2rem,4.2vw,3.4rem)] font-extrabold uppercase leading-[1.02] tracking-[-0.035em]">
+          <h2 className="mt-5 text-3xl font-extrabold uppercase leading-tight tracking-normal sm:text-4xl lg:text-5xl">
             {title}
           </h2>
-          <p className="mt-5 max-w-xl whitespace-pre-line leading-relaxed text-muted-foreground">
-            {text}
-          </p>
-          <dl className="mt-8 grid gap-3 sm:grid-cols-3">
-            {[
-              ["География", "СПб и Ленобласть"],
-              ["Специализация", "Сборка электрощитов"],
-              ["Режим работы", CONTACTS.hours],
-            ].map(([k, v]) => (
-              <div key={k} className="card-premium p-5">
-                <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-                  {k}
-                </dt>
-                <dd className="mt-2 text-sm font-bold">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-5 max-w-xl space-y-5 leading-relaxed text-muted-foreground">
+            {text.split(/\n\s*\n/).filter((block) => block.trim()).map((block, index) => {
+              const content = block.trim();
+              if (SECTION_TITLES.has(content)) {
+                return <h3 key={index} className="border-t border-border pt-6 text-xl font-bold tracking-normal text-foreground">{content}</h3>;
+              }
+              const lines = content.split("\n").filter((line) => line.trim());
+              if (lines.length > 1) {
+                return (
+                  <ul key={index} className="list-disc space-y-2 pl-5 marker:text-brand">
+                    {lines.map((line, lineIndex) => <li key={lineIndex}>{line}</li>)}
+                  </ul>
+                );
+              }
+              return <p key={index}>{content}</p>;
+            })}
+          </div>
         </Reveal>
       </div>
     </section>
