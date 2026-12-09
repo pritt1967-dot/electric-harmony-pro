@@ -35,3 +35,5 @@ Tuqo deployment test
 
 - REG.RU builds must set VITE_SUPABASE_URL/_PUBLISHABLE_KEY/_PROJECT_ID to the main site database, because the sandbox .env bakes the Lovable Cloud preview database into the browser bundle.
 - Production portfolio uses own-Storage mode (PORTFOLIO_MEDIA_ORIGIN equals PORTFOLIO_SUPABASE_URL) with PORTFOLIO_SUPABASE_SERVER_KEY_VAR naming an existing server variable, so the main database's RLS needs no change and no secret is written to files.
+- Price catalogue restores into the main site database run through scripts/price-restore/restore-to-main.py (dry run by default, existing rows keep their IDs, new rows take the source ID, never deletes), because the agent's SQL tools reach only the preview database and reruns must not create duplicates.
+- The main site database lacks price_change_batches and its RPCs until docs/price-history-production.sql is run there by the owner; never hide the history error in the UI instead.
