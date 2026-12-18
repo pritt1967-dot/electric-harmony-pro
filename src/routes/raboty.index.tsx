@@ -7,14 +7,14 @@ import { Footer } from "@/components/site/Footer";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { canonical, breadcrumbSchema } from "@/lib/seo";
-import { worksQuery } from "@/lib/public-queries";
+import { worksListQuery } from "@/lib/public-queries";
 
 const TITLE = "Наши работы — примеры электромонтажа в СПб и Ленобласти | S&M Electric";
 const DESCRIPTION =
   "Выполненные объекты S&M Electric: сборка и монтаж электрощитов, электрика в квартирах и частных домах, заземление, освещение. Фотоотчёты по объектам в СПб и Ленобласти.";
 
 export const Route = createFileRoute("/raboty/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(worksQuery),
+  loader: ({ context }) => context.queryClient.ensureQueryData(worksListQuery),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/raboty/")({
 
 
 function WorksIndex() {
-  const { data: works } = useSuspenseQuery(worksQuery);
+  const { data: works } = useSuspenseQuery(worksListQuery);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
