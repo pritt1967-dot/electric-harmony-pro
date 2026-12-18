@@ -27,11 +27,9 @@ import {
   ORDER_STATUS_FLOW,
   ORDER_STATUS_LABEL,
   PAYMENT_STATUS_LABEL,
-  derivePaymentStatus,
   orderStatusLabel,
   paymentStatusLabel,
   remainingAmount,
-  type PaymentStatus,
 } from "@/lib/orders";
 
 type OrderRow = {
@@ -70,6 +68,7 @@ export function OrdersList() {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [payInput, setPayInput] = useState<Record<string, string>>({});
+  const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     (async () => {
@@ -94,57 +93,49 @@ export function OrdersList() {
     })();
   }, []);
 
-  async function logEvent(order: OrderRow, event: Record<string, unknown>) {
-    const { data } = await supabase
-      .from("order_events")
-      .insert({
-        order_id: order.id,
-        estimate_id: order.estimate_id,
-        actor: "admin",
-        ...event,
-      } as never)
-      .select("*")
-      .single();
-    if (data) setEvents((e) => [data as unknown as EventRow, ...e]);
-  }
-
   async function setStatus(order: OrderRow, status: string) {
-    const from = order.status;
-    setRows((r) => r.map((x) => (x.id === order.id ? { ...x, status } : x)));
-    const { error } = await supabase.from("orders").update({ status }).eq("id", order.id);
-    if (error) {
-      toast.error("Ошибка: " + error.message);
-      return;
+    if (busyIds[order.id] || status === order.status) return;
+    setBusyIds((current) => ({ ...current, [order.id]: true }));
+    try {
+      const { data, error } = await supabase.rpc("admin_update_order_status", { p_order_id: order.id, p_status: status });
+      if (error) throw error;
+      const result = data as { order: { status: string }; event: EventRow | null };
+      if (!result?.order) throw new Error("Сервер не вернул обновлённый заказ");
+      setRows((current) => current.map((item) => item.id === order.id ? { ...item, status: result.order.status } : item));
+      if (result.event) setEvents((current) => [result.event!, ...current]);
+      toast.success("Статус заказа сохранён");
+    } catch (error) {
+      toast.error("Не удалось изменить статус: " + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      setBusyIds((current) => ({ ...current, [order.id]: false }));
     }
-    await logEvent(order, {
-      kind: "status",
-      message: `Статус заказа изменён: ${orderStatusLabel(from)} → ${orderStatusLabel(status)}`,
-      from_status: from,
-      to_status: status,
-    });
   }
 
   async function setPaid(order: OrderRow, amountRaw: string) {
-    const amount = Math.max(Number(amountRaw.replace(",", ".")) || 0, 0);
-    const payment_status: PaymentStatus = derivePaymentStatus(order.total, amount);
-    setRows((r) =>
-      r.map((x) => (x.id === order.id ? { ...x, paid_amount: amount, payment_status } : x)),
-    );
-    const { error } = await supabase
-      .from("orders")
-      .update({ paid_amount: amount, payment_status } as never)
-      .eq("id", order.id);
-    if (error) {
-      toast.error("Ошибка: " + error.message);
-      return;
+    if (busyIds[order.id]) return;
+    const normalized = amountRaw.trim().replace(",", ".");
+    if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) {
+      toast.error("Введите сумму числом, не более двух знаков после запятой"); return;
     }
-    await logEvent(order, {
-      kind: "payment",
-      message: `Оплата обновлена: ${money(amount)} ₽ из ${money(order.total)} ₽ — ${paymentStatusLabel(payment_status)}`,
-      from_status: order.payment_status,
-      to_status: payment_status,
-    });
-    toast.success("Оплата обновлена");
+    const amount = Number(normalized);
+    if (!Number.isFinite(amount) || amount < 0) { toast.error("Сумма оплаты не может быть отрицательной"); return; }
+    if (amount > order.total) { toast.error("Оплата не может превышать сумму заказа"); return; }
+    setBusyIds((current) => ({ ...current, [order.id]: true }));
+    try {
+      const { data, error } = await supabase.rpc("admin_record_order_payment", { p_order_id: order.id, p_paid_amount: amount });
+      if (error) throw error;
+      const result = data as { order: { paid_amount: number | string; payment_status: string }; event: EventRow | null };
+      if (!result?.order) throw new Error("Сервер не вернул обновлённую оплату");
+      const paidAmount = Number(result.order.paid_amount);
+      setRows((current) => current.map((item) => item.id === order.id ? { ...item, paid_amount: paidAmount, payment_status: result.order.payment_status } : item));
+      setPayInput((current) => ({ ...current, [order.id]: String(paidAmount) }));
+      if (result.event) setEvents((current) => [result.event!, ...current]);
+      toast.success("Оплата сохранена");
+    } catch (error) {
+      toast.error("Не удалось сохранить оплату: " + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      setBusyIds((current) => ({ ...current, [order.id]: false }));
+    }
   }
 
   async function remove(id: string) {
@@ -232,12 +223,14 @@ export function OrdersList() {
                 <Button
                   className="h-11"
                   onClick={() => setPaid(row, payInput[row.id] ?? String(row.paid_amount))}
+                  disabled={Boolean(busyIds[row.id])}
                 >
                   Сохранить оплату
                 </Button>
                 <Button
                   variant="outline"
                   className="h-11"
+                  disabled={Boolean(busyIds[row.id])}
                   onClick={() => {
                     setPayInput((p) => ({ ...p, [row.id]: String(row.total) }));
                     void setPaid(row, String(row.total));
@@ -252,7 +245,7 @@ export function OrdersList() {
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <Select value={row.status} onValueChange={(v) => setStatus(row, v)}>
+              <Select value={row.status} disabled={Boolean(busyIds[row.id])} onValueChange={(v) => setStatus(row, v)}>
                 <SelectTrigger className="h-11 w-44">
                   <SelectValue />
                 </SelectTrigger>
