@@ -3,9 +3,9 @@
  *
  * Order of attempts (the next one runs only when the previous one provably
  * never reached Telegram, so a message is never delivered twice):
- *   1. Node only: direct HTTPS over IPv4 with a real connect timeout;
- *   2. the runtime's fetch;
- *   3. an optional relay (TELEGRAM_RELAY_URL) for hosts that cannot reach Telegram.
+ *   1. the project's independent Supabase Edge relay;
+ *   2. Node-only direct HTTPS over IPv4;
+ *   3. the runtime's direct fetch.
  *
  * The bot token is never logged, returned or placed in a relay URL.
  */
@@ -217,8 +217,9 @@ function parseTelegramBody(body: string): {
 }
 
 /**
- * Calls one Telegram Bot API method. The relay is used only for sendMessage and
- * only after the direct transports failed before connecting.
+ * Calls one Telegram Bot API method through the independent relay first.
+ * Direct Telegram transports are fallback-only when the relay request provably
+ * never left the client; ambiguous outcomes are never retried.
  */
 export async function callTelegram(
   method: "sendMessage" | "getMe" | "getChat",
