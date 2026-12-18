@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { callTelegram, getTelegramConfig, networkErrorCode, sendTelegramMessage } from "./telegram.server";
 
-const TOKEN = "123456:TEST-TOKEN";
+const TOKEN = "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi";
 const RELAY = "https://nppincxonqwajdoxqbla.supabase.co/functions/v1/telegram-relay";
 const env = { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: "42" };
 const okBody = JSON.stringify({ ok: true, result: { message_id: 7 } });
@@ -71,7 +71,7 @@ test("does not retry after an ambiguous relay response", async () => {
     env, fetchImpl: impl,
     httpsRequest: async () => ({ kind: "response", status: 200, body: okBody }),
   }));
-  assert.deepEqual(value, { sent: false, reason: "request_failed", detail: "unreachable:ECONNRESET" });
+  assert.deepEqual(value, { sent: false, reason: "request_failed", detail: "unconfirmed:ECONNRESET" });
   assert.equal(calls.length, 1);
 });
 
@@ -80,7 +80,7 @@ test("does not log the bot token when relay is unreachable", async () => {
   const { value, logged } = await quiet(() => sendTelegramMessage("x", "test", {
     env, fetchImpl: impl, httpsRequest: null,
   }));
-  assert.equal(value.sent, false);
+  assert.deepEqual(value, { sent: false, reason: "request_failed", detail: "unreachable:ENOTFOUND" });
   assert.equal(logged.includes(TOKEN), false);
 });
 
