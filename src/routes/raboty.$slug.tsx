@@ -10,16 +10,15 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { CONTACTS } from "@/components/site/contacts";
 import { canonical, breadcrumbSchema } from "@/lib/seo";
-import { worksQuery } from "@/lib/public-queries";
+import { worksListQuery } from "@/lib/public-queries";
 import { getServicePage } from "@/lib/services-seo";
-import type { WorkProject } from "@/lib/works.functions";
+import { getWorkBySlug, type WorkProject } from "@/lib/works.functions";
 import { beforeAfterLabel, detectBeforeAfter } from "@/lib/before-after";
 import { WORK_REVIEWS, WORK_CTA } from "@/lib/work-reviews";
 
 export const Route = createFileRoute("/raboty/$slug")({
-  loader: async ({ params, context }) => {
-    const works = await context.queryClient.ensureQueryData(worksQuery);
-    const project = works.find((w) => w.slug === params.slug);
+  loader: async ({ params }) => {
+    const project = await getWorkBySlug({ data: params.slug });
     if (!project) throw notFound();
     return { project };
   },
@@ -88,7 +87,7 @@ function lines(value: string) {
 
 function WorkPage() {
   const { project } = Route.useLoaderData();
-  const { data: works } = useSuspenseQuery(worksQuery);
+  const { data: works } = useSuspenseQuery(worksListQuery);
   const service = project.service_slug ? getServicePage(project.service_slug) : undefined;
   const others = works.filter((w) => w.slug !== project.slug).slice(0, 3);
   const place = project.city || project.location;
