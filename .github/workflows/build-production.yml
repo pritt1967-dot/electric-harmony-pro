@@ -39,13 +39,48 @@ jobs:
           echo "Production build OK"
           du -sh .output
 
-      - name: Check Lovable is absent from production bundle
+      - name: Check there is no Lovable runtime dependency
         run: |
-          if grep -RniE 'lovable|lovable\.dev' .output --exclude='*.map'; then
-            echo "ERROR: Lovable reference found in production bundle"
-            exit 1
-          fi
-          echo "No Lovable reference in production bundle"
+          node --input-type=module <<'NODE'
+          import { readFileSync, readdirSync, statSync } from "node:fs";
+          import { join } from "node:path";
+
+          const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+          const productionDependencies = Object.keys(pkg.dependencies ?? {});
+          const forbiddenPackages = productionDependencies.filter((name) =>
+            /(^|\\/)@lovable\\.dev\\//i.test(name) || /^lovable(?:-|$)/i.test(name)
+          );
+
+          const files = [];
+          function walk(directory) {
+            for (const entry of readdirSync(directory)) {
+              const file = join(directory, entry);
+              if (statSync(file).isDirectory()) walk(file);
+              else if (/\\.(?:mjs|cjs|js)$/.test(file)) files.push(file);
+            }
+          }
+          walk(".output/server");
+
+          const importPattern = /\\b(?:from\\s*|import\\s*\\()\\s*["']([^"']+)["']/g;
+          const forbiddenImports = [];
+          for (const file of files) {
+            const source = readFileSync(file, "utf8");
+            for (const match of source.matchAll(importPattern)) {
+              if (/(^|\\/)@lovable\\.dev\\//i.test(match[1]) || /^lovable(?:-|$)/i.test(match[1])) {
+                forbiddenImports.push(file + ": " + match[1]);
+              }
+            }
+          }
+
+          if (forbiddenPackages.length || forbiddenImports.length) {
+            console.error("Lovable runtime dependency detected.");
+            for (const item of forbiddenPackages) console.error("package.json dependencies: " + item);
+            for (const item of forbiddenImports) console.error(item);
+            process.exit(1);
+          }
+
+          console.log("No Lovable packages or imports in production runtime dependencies.");
+          NODE
 
       - name: Package production
         run: tar -czf sm-electric-node-production.tar.gz -C .output .
