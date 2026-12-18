@@ -114,7 +114,7 @@ export function OrdersList() {
   async function setPaid(order: OrderRow, amountRaw: string) {
     if (busyIds[order.id]) return;
     const normalized = amountRaw.trim().replace(",", ".");
-    if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) {
       toast.error("Введите сумму числом, не более двух знаков после запятой"); return;
     }
     const amount = Number(normalized);
