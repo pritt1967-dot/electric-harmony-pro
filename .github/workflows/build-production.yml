@@ -52,7 +52,7 @@ jobs:
             name.startsWith("@lovable.dev/")
           );
 
-          if (forbiddenPackages.length) {
+          if (forbiddenPackages.length > 0) {
             console.error("Lovable runtime dependency detected in package.json dependencies:");
             for (const name of forbiddenPackages) console.error(" - " + name);
             process.exit(1);
