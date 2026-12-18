@@ -41,7 +41,7 @@ create or replace function public.normalize_phone(p text)
 returns text language sql immutable set search_path=public as $$
   select case when length(d)=11 and left(d,1) in ('7','8') then '7'||substr(d,2)
               when length(d)=10 then '7'||d else d end
-  from (select regexp_replace(coalesce(p,''),'\\D','','g') d) s
+  from (select regexp_replace(coalesce(p,''),'\D','','g') d) s
 $$;
 
 create or replace function public.resolve_customer(p_name text, p_phone text, p_email text, p_address text)
