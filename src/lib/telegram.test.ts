@@ -104,6 +104,6 @@ test("returns missing_env without any network call", async () => {
 
 test("extracts codes from nested and aggregate errors", () => {
   assert.equal(networkErrorCode(netError("ECONNREFUSED")), "ECONNREFUSED");
-  assert.equal(networkErrorCode({ cause: { errors: [{ code: "ENETUNREACH" }, { code: "ETIMEDOUT" }] }), "ETIMEDOUT");
+  assert.equal(networkErrorCode({ cause: { errors: [{ code: "ENETUNREACH" }, { code: "ETIMEDOUT" }] } }), "ETIMEDOUT");
   assert.equal(networkErrorCode(Object.assign(new Error("x"), { name: "TimeoutError" })), "TIMEOUT");
 });
