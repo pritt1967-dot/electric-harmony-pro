@@ -141,3 +141,65 @@ export const getCategoryMinPrices = createServerFn({ method: "GET" }).handler(
     return out;
   },
 );
+
+
+/** Lightweight cards for the portfolio index and related-work links. */
+export type WorkListItem = Pick<
+  WorkProject,
+  "id" | "slug" | "title" | "city" | "location" | "cover_image" | "sort_order"
+>;
+
+export const getWorksList = createServerFn({ method: "GET" }).handler(
+  async (): Promise<WorkListItem[]> => {
+    const { createPortfolioPublicClient } = await import("./portfolio-backend.server");
+    const { data, error } = await createPortfolioPublicClient()
+      .from("projects")
+      .select("id, slug, title, city, location, cover_image, sort_order")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true });
+
+    if (error) throw new Error(`Не удалось загрузить список объектов: ${error.message}`);
+    return (data ?? []) as WorkListItem[];
+  },
+);
+
+/** Loads one published project and only its own gallery and video metadata. */
+export const getWorkBySlug = createServerFn({ method: "GET" })
+  .validator((slug: string) => slug)
+  .handler(async ({ data: slug }): Promise<WorkProject | null> => {
+    const { createPortfolioPublicClient } = await import("./portfolio-backend.server");
+    const supabase = createPortfolioPublicClient();
+    const { data: project, error: projectError } = await supabase
+      .from("projects")
+      .select(PROJECT_FIELDS)
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (projectError) throw new Error(`Не удалось загрузить объект: ${projectError.message}`);
+    if (!project) return null;
+
+    const [{ data: images, error: imagesError }, { data: videos, error: videosError }] =
+      await Promise.all([
+        supabase
+          .from("project_images")
+          .select("id, project_id, image_url, caption, alt, sort_order")
+          .eq("project_id", project.id)
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("project_videos")
+          .select("id, project_id, storage_path, mime_type, poster_url, caption, sort_order")
+          .eq("project_id", project.id)
+          .order("sort_order", { ascending: true }),
+      ]);
+
+    if (imagesError) throw new Error(`Не удалось загрузить фотографии объекта: ${imagesError.message}`);
+    if (videosError) throw new Error(`Не удалось загрузить видео объекта: ${videosError.message}`);
+
+    return {
+      ...(project as unknown as Omit<WorkProject, "images" | "videos">),
+      slug: project.slug ?? "",
+      images: (images ?? []) as WorkImage[],
+      videos: (videos ?? []) as WorkVideo[],
+    };
+  });
