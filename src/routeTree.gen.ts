@@ -29,6 +29,7 @@ import { Route as ApiPublicContactCardDotpdfRouteImport } from './routes/api/pub
 import { Route as ApiPublicFinanceHealthRouteImport } from './routes/api/public/finance-health'
 import { Route as ApiPublicSupabaseKeepaliveRouteImport } from './routes/api/public/supabase-keepalive'
 import { Route as ApiPublicTelegramHealthRouteImport } from './routes/api/public/telegram-health'
+import { Route as ApiPublicTelegramRelayRouteImport } from './routes/api/public/telegram-relay'
 import { Route as ApiPublicPhotoSplatRouteImport } from './routes/api/public/photo/$'
 import { Route as ApiPublicSbSplatRouteImport } from './routes/api/public/sb/$'
 import { Route as ApiPublicVideoSplatRouteImport } from './routes/api/public/video/$'
@@ -134,6 +135,11 @@ const ApiPublicTelegramHealthRoute = ApiPublicTelegramHealthRouteImport.update({
   path: '/api/public/telegram-health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelegramRelayRoute = ApiPublicTelegramRelayRouteImport.update({
+  id: '/api/public/telegram-relay',
+  path: '/api/public/telegram-relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPhotoSplatRoute = ApiPublicPhotoSplatRouteImport.update({
   id: '/api/public/photo/$',
   path: '/api/public/photo/$',
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
   '/api/public/telegram-health': typeof ApiPublicTelegramHealthRoute
+  '/api/public/telegram-relay': typeof ApiPublicTelegramRelayRoute
   '/api/public/photo/$': typeof ApiPublicPhotoSplatRoute
   '/api/public/sb/$': typeof ApiPublicSbSplatRoute
   '/api/public/video/$': typeof ApiPublicVideoSplatRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
   '/api/public/telegram-health': typeof ApiPublicTelegramHealthRoute
+  '/api/public/telegram-relay': typeof ApiPublicTelegramRelayRoute
   '/api/public/photo/$': typeof ApiPublicPhotoSplatRoute
   '/api/public/sb/$': typeof ApiPublicSbSplatRoute
   '/api/public/video/$': typeof ApiPublicVideoSplatRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/api/public/finance-health': typeof ApiPublicFinanceHealthRoute
   '/api/public/supabase-keepalive': typeof ApiPublicSupabaseKeepaliveRoute
   '/api/public/telegram-health': typeof ApiPublicTelegramHealthRoute
+  '/api/public/telegram-relay': typeof ApiPublicTelegramRelayRoute
   '/api/public/photo/$': typeof ApiPublicPhotoSplatRoute
   '/api/public/sb/$': typeof ApiPublicSbSplatRoute
   '/api/public/video/$': typeof ApiPublicVideoSplatRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
     | '/api/public/telegram-health'
+    | '/api/public/telegram-relay'
     | '/api/public/photo/$'
     | '/api/public/sb/$'
     | '/api/public/video/$'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
     | '/api/public/telegram-health'
+    | '/api/public/telegram-relay'
     | '/api/public/photo/$'
     | '/api/public/sb/$'
     | '/api/public/video/$'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/api/public/finance-health'
     | '/api/public/supabase-keepalive'
     | '/api/public/telegram-health'
+    | '/api/public/telegram-relay'
     | '/api/public/photo/$'
     | '/api/public/sb/$'
     | '/api/public/video/$'
@@ -319,6 +331,7 @@ export interface RootRouteChildren {
   ApiPublicFinanceHealthRoute: typeof ApiPublicFinanceHealthRoute
   ApiPublicSupabaseKeepaliveRoute: typeof ApiPublicSupabaseKeepaliveRoute
   ApiPublicTelegramHealthRoute: typeof ApiPublicTelegramHealthRoute
+  ApiPublicTelegramRelayRoute: typeof ApiPublicTelegramRelayRoute
   ApiPublicPhotoSplatRoute: typeof ApiPublicPhotoSplatRoute
   ApiPublicSbSplatRoute: typeof ApiPublicSbSplatRoute
   ApiPublicVideoSplatRoute: typeof ApiPublicVideoSplatRoute
@@ -466,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telegram-relay': {
+      id: '/api/public/telegram-relay'
+      path: '/api/public/telegram-relay'
+      fullPath: '/api/public/telegram-relay'
+      preLoaderRoute: typeof ApiPublicTelegramRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/photo/$': {
       id: '/api/public/photo/$'
       path: '/api/public/photo/$'
@@ -522,6 +542,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFinanceHealthRoute: ApiPublicFinanceHealthRoute,
   ApiPublicSupabaseKeepaliveRoute: ApiPublicSupabaseKeepaliveRoute,
   ApiPublicTelegramHealthRoute: ApiPublicTelegramHealthRoute,
+  ApiPublicTelegramRelayRoute: ApiPublicTelegramRelayRoute,
   ApiPublicPhotoSplatRoute: ApiPublicPhotoSplatRoute,
   ApiPublicSbSplatRoute: ApiPublicSbSplatRoute,
   ApiPublicVideoSplatRoute: ApiPublicVideoSplatRoute,

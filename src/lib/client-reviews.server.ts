@@ -43,12 +43,7 @@ export async function notifyTelegramReview(review: {
   text: string;
   hasPhoto: boolean;
 }): Promise<void> {
-  const { getTelegramConfig } = await import("./submissions.server");
-  const { token, chatId } = getTelegramConfig();
-  if (!token || !chatId) return;
-
-  const esc = (v: string) =>
-    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const { escapeTelegramHtml: esc, sendTelegramMessage } = await import("./telegram.server");
 
   const text = [
     "⭐ <b>Новый отзыв на сайте S&amp;M electric</b>",
@@ -58,24 +53,10 @@ export async function notifyTelegramReview(review: {
     `⭐ <b>Оценка:</b> ${review.rating}/5`,
     `📷 <b>Фото:</b> ${review.hasPhoto ? "есть" : "нет"}`,
     "",
-    esc(review.text).slice(0, 800),
+    esc(review.text.slice(0, 800)),
     "",
     "Отзыв ожидает модерации в админке.",
   ].join("\n");
 
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      signal: AbortSignal.timeout(8000),
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
-  } catch (error) {
-    console.error("REVIEW_TELEGRAM_ERROR", error);
-  }
+  await sendTelegramMessage(text, "review");
 }
