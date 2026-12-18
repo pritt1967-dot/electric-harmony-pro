@@ -1,14 +1,31 @@
-name: SM Electric Test
+name: SM Electric Telegram Relay Tests
 
 on:
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  telegram-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Test runner
-        run: echo "SM ELECTRIC ACTIONS OK"
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Run Telegram transport tests
+        run: npx --yes tsx --test src/lib/telegram.test.ts
+      - name: Verify production build
+        run: npm run build
+        env:
+          SUPABASE_URL: https://nppincxonqwajdoxqbla.supabase.co
+          SUPABASE_PROJECT_ID: nppincxonqwajdoxqbla
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
