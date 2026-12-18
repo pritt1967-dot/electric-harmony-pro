@@ -159,13 +159,13 @@ export const getWorksList = createServerFn({ method: "GET" }).handler(
       .order("sort_order", { ascending: true });
 
     if (error) throw new Error(`Не удалось загрузить список объектов: ${error.message}`);
-    return (data ?? []) as WorkListItem[];
+    return (data ?? []) as unknown as WorkListItem[];
   },
 );
 
 /** Loads one published project and only its own gallery and video metadata. */
 export const getWorkBySlug = createServerFn({ method: "GET" })
-  .validator((slug: string) => slug)
+  .inputValidator((slug: string) => slug)
   .handler(async ({ data: slug }): Promise<WorkProject | null> => {
     const { createPortfolioPublicClient } = await import("./portfolio-backend.server");
     const supabase = createPortfolioPublicClient();
