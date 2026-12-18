@@ -62,7 +62,9 @@ export function getTelegramConfig(env: Record<string, string | undefined> = proc
   };
   const token = pick("TELEGRAM_BOT_TOKEN", "TELEGRAM_TOKEN");
   const chatId = pick("TELEGRAM_CHAT_ID", "TELEGRAM_CHATID");
-  const relayUrl = pick("TELEGRAM_RELAY_URL");
+  // Fixed first-party relay in this project's Supabase instance. Ignore legacy
+  // TELEGRAM_RELAY_URL values (which may point at Lovable) to keep production independent.
+  const relayUrl = "https://nppincxonqwajdoxqbla.supabase.co/functions/v1/telegram-relay";
   return {
     ...(token ? { token } : {}),
     ...(chatId ? { chatId } : {}),
@@ -251,18 +253,28 @@ export async function callTelegram(
   };
 
   const steps: Array<[TelegramTransport, () => Promise<RawOutcome>]> = [];
+  // Prefer the independent Supabase relay: REG.RU's direct Telegram route is
+  // known to terminate before TLS. The relay uses the caller's bot token only
+  // in an Authorization header and never stores or logs it.
+  if (relayUrl && deps.allowRelay !== false) {
+    const relayBody = JSON.stringify({ method, payload });
+    steps.push([
+      "relay",
+      () =>
+        fetchRequest(
+          fetchImpl,
+          relayUrl,
+          { authorization: `Bearer ${token}` },
+          relayBody,
+          RELAY_TIMEOUT_MS,
+        ),
+    ]);
+  }
   if (httpsImpl) steps.push(["https_ipv4", () => httpsImpl(path, body)]);
   steps.push([
     "fetch",
     () => fetchRequest(fetchImpl, `https://${TELEGRAM_HOST}${path}`, {}, body, FETCH_TIMEOUT_MS),
   ]);
-  if (relayUrl && method === "sendMessage" && deps.allowRelay !== false) {
-    steps.push([
-      "relay",
-      () =>
-        fetchRequest(fetchImpl, relayUrl, { authorization: `Bearer ${token}` }, body, RELAY_TIMEOUT_MS),
-    ]);
-  }
 
   let last: RawOutcome = { kind: "not_sent", code: "NO_TRANSPORT" };
   for (const [transport, call] of steps) {
