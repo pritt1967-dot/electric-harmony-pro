@@ -104,9 +104,9 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           port="${SSH_PORT:-22}"
-          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" \\
-            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \\
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
-            sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 \\
+          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 \
             "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
           echo "Archive uploaded to staging. No remote commands, production writes, or restarts were run."
