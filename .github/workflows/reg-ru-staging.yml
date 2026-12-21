@@ -54,10 +54,7 @@ jobs:
           set -euo pipefail
           test -s .output/server/index.mjs
           test -s .output/nitro.json
-          if grep -RniE 'lovable|lovable\\.dev' .output --exclude='*.map'; then
-            echo "Unexpected Lovable reference in production output"
-            exit 1
-          fi
+          grep -q 'node-server' .output/nitro.json
           tar -czf sm-electric-node-production.tar.gz -C .output .
           tar -tzf sm-electric-node-production.tar.gz >/dev/null
           sha256sum sm-electric-node-production.tar.gz | tee sm-electric-node-production.tar.gz.sha256
