@@ -1,0 +1,147 @@
+name: REG.RU safe staging deploy
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/reg-ru-safe-deploy.yml"
+      - "src/**"
+      - "server.ts"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+    inputs:
+      upload_staging:
+        description: "Upload the verified archive to a non-production staging directory over SSH"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reg-ru-safe-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify production archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build standalone Node server
+        run: npm run build
+        env:
+          LOVABLE_SANDBOX: ""
+          DEV_SERVER__PROJECT_PATH: ""
+          NITRO_PRESET: node-server
+          VITE_SUPABASE_URL: https://nppincxonqwajdoxqbla.supabase.co
+          VITE_SUPABASE_PROJECT_ID: nppincxonqwajdoxqbla
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Verify output and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/nitro.json
+          if grep -RniE 'lovable|lovable\\.dev' .output --exclude='*.map'; then
+            echo "Unexpected Lovable reference in production output"
+            exit 1
+          fi
+          tar -czf sm-electric-node-production.tar.gz -C .output .
+          tar -tzf sm-electric-node-production.tar.gz >/dev/null
+          sha256sum sm-electric-node-production.tar.gz | tee sm-electric-node-production.tar.gz.sha256
+          du -h sm-electric-node-production.tar.gz
+
+      - name: Upload verified archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-electric-reg-ru-staging
+          path: |
+            sm-electric-node-production.tar.gz
+            sm-electric-node-production.tar.gz.sha256
+          retention-days: 7
+
+  upload-staging:
+    name: Upload archive to staging only (no production switch)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: reg-ru-staging
+    steps:
+      - name: Download verified archive
+        uses: actions/download-artifact@v4
+        with:
+          name: sm-electric-reg-ru-staging
+          path: artifact
+
+      - name: Validate SSH settings
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_RU_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          SSH_KEY: ${{ secrets.REG_RU_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_RU_SSH_KNOWN_HOSTS }}
+          STAGING_DIR: ${{ secrets.REG_RU_STAGING_DIR }}
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS STAGING_DIR; do
+            if [[ -z "${!name}" ]]; then echo "Missing required secret: $name"; exit 1; fi
+          done
+          [[ "${SSH_PORT:-22}" =~ ^[0-9]{1,5}$ ]]
+          [[ "$STAGING_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$SSH_USER" =~ ^[A-Za-z0-9._-]+$ ]]
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          echo "SSH_PORT=${SSH_PORT:-22}" >> "$GITHUB_ENV"
+
+      - name: Verify SSH and create staging directory
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          STAGING_DIR: ${{ secrets.REG_RU_STAGING_DIR }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_ed25519 -p "$SSH_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" "mkdir -p -- '$STAGING_DIR'"
+
+      - name: Upload archive to staging directory
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          STAGING_DIR: ${{ secrets.REG_RU_STAGING_DIR }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/id_ed25519 -P "$SSH_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            artifact/sm-electric-node-production.tar.gz \
+            artifact/sm-electric-node-production.tar.gz.sha256 \
+            "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
+
+      - name: Remove temporary SSH credentials
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519
