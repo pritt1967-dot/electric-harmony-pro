@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.21.0
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
@@ -54,9 +54,17 @@ jobs:
           set -euo pipefail
           test -s .output/server/index.mjs
           test -s .output/nitro.json
-          grep -q 'node-server' .output/nitro.json
+          grep -q '"preset": "node-server"' .output/nitro.json
+          grep -q '"serverEntry": "server/index.mjs"' .output/nitro.json
+          node --check .output/server/index.mjs
           tar -czf sm-electric-node-production.tar.gz -C .output .
-          tar -tzf sm-electric-node-production.tar.gz >/dev/null
+          tar -tzf sm-electric-node-production.tar.gz > archive-files.txt
+          grep -Fxq './server/index.mjs' archive-files.txt
+          grep -Fxq './nitro.json' archive-files.txt
+          if grep -Ei '(^|/)(\.env($|\.)|id_rsa|authorized_keys)|service_role' archive-files.txt; then
+            echo "Unexpected environment or private-key file in archive"
+            exit 1
+          fi
           sha256sum sm-electric-node-production.tar.gz | tee sm-electric-node-production.tar.gz.sha256
           du -h sm-electric-node-production.tar.gz
 
