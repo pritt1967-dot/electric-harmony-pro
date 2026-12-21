@@ -99,9 +99,9 @@ jobs:
           [[ "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
-          printf '%s\\n' "$SSH_KEY" > "$HOME/.ssh/reg_ru_deploy"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/reg_ru_deploy"
           chmod 600 "$HOME/.ssh/reg_ru_deploy"
-          printf '%s\\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           port="${SSH_PORT:-22}"
           scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" \\
