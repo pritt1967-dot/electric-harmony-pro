@@ -1,0 +1,108 @@
+name: REG.RU staging package (no production deploy)
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/reg-ru-staging.yml"
+      - "src/**"
+      - "server.ts"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+    inputs:
+      upload_to_staging:
+        description: "Upload the verified archive to a pre-created staging directory (does not deploy)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reg-ru-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build standalone Node server
+        run: |
+          env -u LOVABLE_SANDBOX -u DEV_SERVER__PROJECT_PATH NITRO_PRESET=node-server npm run build
+        env:
+          SUPABASE_URL: https://nppincxonqwajdoxqbla.supabase.co
+          SUPABASE_PROJECT_ID: nppincxonqwajdoxqbla
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Verify production output
+        run: |
+          test -s .output/server/index.mjs
+          test -s .output/nitro.json
+          grep -q '"preset":[[:space:]]*"node-server"' .output/nitro.json
+          if grep -RniE 'lovable|lovable\\.dev' .output --exclude='*.map'; then
+            echo "Unexpected Lovable reference in production output"
+            exit 1
+          fi
+          tar -czf sm-electric-node-production.tar.gz -C .output .
+          sha256sum sm-electric-node-production.tar.gz
+          tar -tzf sm-electric-node-production.tar.gz >/dev/null
+
+      - name: Upload verified GitHub artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-electric-node-production-${{ github.sha }}
+          path: sm-electric-node-production.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload archive to REG.RU staging only
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true
+        env:
+          REG_RU_HOST: ${{ secrets.REG_RU_HOST }}
+          REG_RU_PORT: ${{ secrets.REG_RU_SSH_PORT }}
+          REG_RU_USER: ${{ secrets.REG_RU_USER }}
+          REG_RU_STAGING_DIR: ${{ secrets.REG_RU_STAGING_DIR }}
+          REG_RU_SSH_PRIVATE_KEY: ${{ secrets.REG_RU_SSH_PRIVATE_KEY }}
+          REG_RU_KNOWN_HOSTS: ${{ secrets.REG_RU_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in REG_RU_HOST REG_RU_USER REG_RU_STAGING_DIR REG_RU_SSH_PRIVATE_KEY REG_RU_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "Missing required GitHub secret: $name"
+              exit 1
+            fi
+          done
+          port="${REG_RU_PORT:-22}"
+          case "$port" in (*[!0-9]*|'') echo "Invalid SSH port"; exit 1;; esac
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$REG_RU_SSH_PRIVATE_KEY" > "$HOME/.ssh/reg_ru_deploy"
+          chmod 600 "$HOME/.ssh/reg_ru_deploy"
+          printf '%s\n' "$REG_RU_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          archive="sm-electric-node-production-${GITHUB_SHA}.tar.gz"
+          cp sm-electric-node-production.tar.gz "$archive"
+          scp -i "$HOME/.ssh/reg_ru_deploy" \
+            -P "$port" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$archive" "${REG_RU_USER}@${REG_RU_HOST}:${REG_RU_STAGING_DIR%/}/$archive"
+          echo "Archive uploaded to staging. No remote commands or production changes were run."
