@@ -1,0 +1,129 @@
+name: REG.RU staged deployment (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_staging:
+        description: "Upload the verified archive to the configured REG.RU staging path (does not deploy or restart the site)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reg-ru-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build REG.RU Node.js production bundle
+        run: |
+          unset LOVABLE_SANDBOX
+          unset DEV_SERVER__PROJECT_PATH
+          export NITRO_PRESET=node-server
+          npm run build
+        env:
+          SUPABASE_URL: https://nppincxonqwajdoxqbla.supabase.co
+          SUPABASE_PROJECT_ID: nppincxonqwajdoxqbla
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Verify production bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/nitro.json
+          if grep -RniE 'lovable|lovable\\.dev' .output --exclude='*.map'; then
+            echo "Unexpected Lovable reference in production output"
+            exit 1
+          fi
+          echo "Verified Node server bundle"
+          du -sh .output
+
+      - name: Package and checksum
+        run: |
+          set -euo pipefail
+          tar -czf sm-electric-node-production.tar.gz -C .output .
+          tar -tzf sm-electric-node-production.tar.gz >/dev/null
+          sha256sum sm-electric-node-production.tar.gz | tee sm-electric-node-production.tar.gz.sha256
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-electric-node-production
+          path: |
+            sm-electric-node-production.tar.gz
+            sm-electric-node-production.tar.gz.sha256
+          retention-days: 7
+
+      - name: Validate staging settings
+        if: ${{ inputs.upload_to_staging }}
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_RU_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_RU_SSH_KNOWN_HOSTS }}
+          SSH_STAGING_PATH: ${{ secrets.REG_RU_SSH_STAGING_PATH }}
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_STAGING_PATH; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required GitHub secret: REG_RU_${name#SSH_}"
+              exit 1
+            fi
+          done
+          case "$SSH_STAGING_PATH" in
+            /*) ;;
+            *) echo "REG_RU_SSH_STAGING_PATH must be an absolute path"; exit 1 ;;
+          esac
+
+      - name: Upload archive to staging only (no install, no restart)
+        if: ${{ inputs.upload_to_staging }}
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          SSH_PORT: ${{ secrets.REG_RU_SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.REG_RU_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_RU_SSH_KNOWN_HOSTS }}
+          SSH_STAGING_PATH: ${{ secrets.REG_RU_SSH_STAGING_PATH }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/reg_ru_deploy"
+          chmod 600 "$HOME/.ssh/reg_ru_deploy"
+          printf '%s\\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          port="${SSH_PORT:-22}"
+          scp -P "$port" \\
+            -i "$HOME/.ssh/reg_ru_deploy" \\
+            -o IdentitiesOnly=yes \\
+            -o BatchMode=yes \\
+            -o StrictHostKeyChecking=yes \\
+            sm-electric-node-production.tar.gz \\
+            "$SSH_USER@$SSH_HOST:$SSH_STAGING_PATH/sm-electric-node-production.tar.gz"
+          scp -P "$port" \\
+            -i "$HOME/.ssh/reg_ru_deploy" \\
+            -o IdentitiesOnly=yes \\
+            -o BatchMode=yes \\
+            -o StrictHostKeyChecking=yes \\
+            sm-electric-node-production.tar.gz.sha256 \\
+            "$SSH_USER@$SSH_HOST:$SSH_STAGING_PATH/sm-electric-node-production.tar.gz.sha256"
+          echo "Archive uploaded to staging. Production was not changed and Node.js was not restarted."
