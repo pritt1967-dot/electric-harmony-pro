@@ -1,0 +1,107 @@
+name: REG.RU staging package
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/reg-ru-staging.yml"
+      - "src/**"
+      - "server.ts"
+      - "vite.config.ts"
+      - "package.json"
+  workflow_dispatch:
+    inputs:
+      upload_to_staging:
+        description: "Upload archive to a pre-created non-production staging folder; no production deployment"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reg-ru-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build standalone Node server
+        run: |
+          env -u LOVABLE_SANDBOX -u DEV_SERVER__PROJECT_PATH NITRO_PRESET=node-server npm run build
+        env:
+          VITE_SUPABASE_URL: https://nppincxonqwajdoxqbla.supabase.co
+          VITE_SUPABASE_PROJECT_ID: nppincxonqwajdoxqbla
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Verify and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/nitro.json
+          if grep -RniE 'lovable|lovable\\.dev' .output --exclude='*.map'; then
+            echo "Unexpected Lovable reference in production output"
+            exit 1
+          fi
+          tar -czf sm-electric-node-production.tar.gz -C .output .
+          tar -tzf sm-electric-node-production.tar.gz >/dev/null
+          sha256sum sm-electric-node-production.tar.gz | tee sm-electric-node-production.tar.gz.sha256
+          du -h sm-electric-node-production.tar.gz
+
+      - name: Upload verified artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-electric-node-production-${{ github.sha }}
+          path: |
+            sm-electric-node-production.tar.gz
+            sm-electric-node-production.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload to REG.RU staging only
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true
+        env:
+          SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
+          SSH_PORT: ${{ secrets.REG_RU_SSH_PORT }}
+          SSH_USER: ${{ secrets.REG_RU_SSH_USER }}
+          SSH_KEY: ${{ secrets.REG_RU_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.REG_RU_SSH_KNOWN_HOSTS }}
+          STAGING_DIR: ${{ secrets.REG_RU_STAGING_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS STAGING_DIR; do
+            if [[ -z "${!name:-}" ]]; then echo "Missing required secret: $name"; exit 1; fi
+          done
+          [[ "${SSH_PORT:-22}" =~ ^[0-9]{1,5}$ ]]
+          [[ "$STAGING_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$SSH_USER" =~ ^[A-Za-z0-9._-]+$ ]]
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\\n' "$SSH_KEY" > "$HOME/.ssh/reg_ru_deploy"
+          chmod 600 "$HOME/.ssh/reg_ru_deploy"
+          printf '%s\\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          port="${SSH_PORT:-22}"
+          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" \\
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \\
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 \\
+            "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
+          echo "Archive uploaded to staging. No remote commands, production writes, or restarts were run."
