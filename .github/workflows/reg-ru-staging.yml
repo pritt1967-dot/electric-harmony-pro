@@ -180,5 +180,13 @@ jobs:
               echo "missing: $path"
             fi
           done
+          echo "Privilege and PM2 access checks (read-only):"
+          if command -v sudo >/dev/null 2>&1; then
+            sudo -n -l 2>&1 || true
+            sudo -n -u www-root id 2>&1 || true
+            sudo -n -u www-root env HOME=/var/www/www-root PM2_HOME=/var/www/www-root/.pm2 /var/www/www-root/data/.nvm/versions/node/v24.21.0/bin/pm2 list 2>&1 || true
+          else
+            echo "sudo is unavailable to the SSH account"
+          fi
           echo "Read-only inspection complete; no production signal or file change."
           REMOTE
