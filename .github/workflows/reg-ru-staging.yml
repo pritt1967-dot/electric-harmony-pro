@@ -4,7 +4,6 @@ on:
   push:
     branches: ["main"]
     paths:
-      - ".github/workflows/reg-ru-staging.yml"
       - "src/**"
       - "server.ts"
       - "vite.config.ts"
@@ -204,3 +203,10 @@ jobs:
           fi
           echo "No production application files were changed and no process was restarted."
           REMOTE
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            echo "Starting protected production deployment..."
+            ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" "sudo -n /usr/local/sbin/sm-electric-deploy"
+          else
+            echo "Manual staging run: production deployment skipped."
+          fi
