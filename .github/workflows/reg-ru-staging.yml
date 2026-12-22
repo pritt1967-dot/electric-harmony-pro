@@ -159,5 +159,26 @@ jobs:
           else
             echo "Production Node process not visible."
           fi
+          echo "PM2 read-only inspection:"
+          echo "SSH identity:"
+          id
+          echo "PM2 executable candidates:"
+          for candidate in /var/www/www-root/data/.nvm/versions/node/v24.21.0/bin/pm2 /usr/bin/pm2 /usr/local/bin/pm2; do
+            if [[ -x "$candidate" ]]; then echo "FOUND $candidate"; "$candidate" --version || true; "$candidate" list || true; fi
+          done
+          echo "PM2 environment from supervisor:"
+          supervisor_pid="$(ps -eo pid,args | awk '$0 ~ /PM2 v7/ && $0 !~ /awk/ {print $1; exit}')"
+          if [[ -n "$supervisor_pid" && -r "/proc/$supervisor_pid/environ" ]]; then
+            tr '\0' '\n' < "/proc/$supervisor_pid/environ" | grep -E '^(HOME|PM2_HOME|PATH)=' || true
+          fi
+          echo "Writable production paths (read-only test):"
+          for path in "$site" "$site/.output" "$site/.env.portfolio.production"; do
+            if [[ -e "$path" ]]; then
+              stat -c '%A %U:%G %n' "$path"
+              [[ -w "$path" ]] && echo "writable-by-SSH-user" || echo "not-writable-by-SSH-user"
+            else
+              echo "missing: $path"
+            fi
+          done
           echo "Read-only inspection complete; no production signal or file change."
           REMOTE
