@@ -160,4 +160,17 @@ jobs:
           echo "/robots.txt => HTTP $robots_code"
           [[ "$robots_code" == 200 ]]
           echo "Staging extraction, Node syntax, and HTTP smoke tests passed. Production was not changed."
+
+          echo "Read-only ISPmanager production process inspection:"
+          if [[ -d /var/www/www-root/data/www.sm-electric.ru ]]; then
+            echo "Production directory exists."
+            stat -c 'Directory owner=%U group=%G mode=%a' /var/www/www-root/data/www.sm-electric.ru
+            find /var/www/www-root/data/www.sm-electric.ru -maxdepth 2 -type f \
+              \( -name 'server.index.mjs' -o -name 'index.mjs' -o -name 'package.json' \) \
+              -printf '%p\n' 2>/dev/null | head -20
+          else
+            echo "Production directory is not visible to this SSH account."
+          fi
+          ps -eo pid,ppid,user,args | grep -E '[n]ode .*www.sm-electric.ru|[n]ode .*\.output/server/index.mjs' || true
+          echo "No production process was signalled, restarted, or modified."
           REMOTE
