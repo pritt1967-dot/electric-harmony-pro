@@ -117,4 +117,47 @@ jobs:
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 \
             "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
-          echo "Archive uploaded to staging. No remote commands, production writes, or restarts were run."
+          ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$SSH_USER@$SSH_HOST" bash -s -- "$STAGING_DIR" <<'REMOTE'
+          set -euo pipefail
+          staging_dir="$1"
+          app_dir="$staging_dir/app"
+          node_bin="/var/www/www-root/data/.nvm/versions/node/v24.21.0/bin/node"
+          test -x "$node_bin"
+          mkdir -p "$app_dir"
+          (cd "$staging_dir" && sha256sum -c sm-electric-node-production.tar.gz.sha256)
+          tar -xzf "$staging_dir/sm-electric-node-production.tar.gz" -C "$app_dir"
+          test -s "$app_dir/server/index.mjs"
+          test -s "$app_dir/nitro.json"
+          "$node_bin" --check "$app_dir/server/index.mjs"
+          if ss -ltn | grep -q ':10001 '; then
+            echo "Staging port 10001 is occupied; refusing to interrupt any process."
+            exit 1
+          fi
+          log_file="/tmp/sm-electric-staging-smoke.log"
+          NITRO_HOST=127.0.0.1 NITRO_PORT=10001 "$node_bin" "$app_dir/server/index.mjs" >"$log_file" 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill "$app_pid" 2>/dev/null || true
+            wait "$app_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 3 http://127.0.0.1:10001/ -o /dev/null; then ready=1; break; fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [[ "$ready" != 1 ]]; then
+            echo "Staging HTTP smoke test failed."
+            tail -80 "$log_file" || true
+            exit 1
+          fi
+          robots_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:10001/robots.txt)"
+          echo "/ => HTTP 200"
+          echo "/robots.txt => HTTP $robots_code"
+          [[ "$robots_code" == 200 ]]
+          echo "Staging extraction, Node syntax, and HTTP smoke tests passed. Production was not changed."
+          REMOTE
