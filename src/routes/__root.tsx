@@ -335,6 +335,7 @@ function RootShell({ children }: { children: ReactNode }) {
           </div>
         )}
         {children}
+        <EnergyDayGreeting />
         <Scripts />
       </body>
     </html>
@@ -349,5 +350,59 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
+  );
+}
+
+/** One-day greeting, evaluated in Moscow time for the Russian holiday date. */
+function EnergyDayGreeting() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Moscow",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const key = "sm-energy-day-greeting-dismissed-2026-12-22";
+    if (today === "2026-12-22" && localStorage.getItem(key) !== "1") {
+      setVisible(true);
+    }
+  }, []);
+
+  if (!visible) return null;
+
+  const dismiss = () => {
+    localStorage.setItem("sm-energy-day-greeting-dismissed-2026-12-22", "1");
+    setVisible(false);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Поздравление с Днём энергетика"
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-3 sm:p-6"
+      onClick={dismiss}
+    >
+      <div className="relative w-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Закрыть поздравление"
+          className="absolute -top-3 -right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#171b22] text-2xl text-white shadow-lg transition hover:bg-black"
+        >
+          ×
+        </button>
+        <img
+          src="/den-energetika-2026.svg"
+          alt="SM Electric поздравляет с Днём энергетика"
+          className="block max-h-[85vh] w-full rounded-xl border border-[#f4c400] object-contain shadow-2xl"
+        />
+        <p className="mt-2 text-center text-xs text-white/75">
+          Нажмите на изображение или крестик, чтобы закрыть
+        </p>
+      </div>
+    </div>
   );
 }
