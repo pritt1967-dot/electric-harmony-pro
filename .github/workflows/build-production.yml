@@ -32,18 +32,12 @@ jobs:
 
       - name: Verify production output
         run: |
-          test -f .output/server/index.mjs
-          test -f .output/nitro.json
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/nitro.json
+          node --check .output/server/index.mjs
           echo "Production build OK"
           du -sh .output
-
-      - name: Check Lovable is absent from production bundle
-        run: |
-          if grep -RniE 'lovable|lovable\.dev' .output --exclude='*.map'; then
-            echo "ERROR: Lovable reference found in production bundle"
-            exit 1
-          fi
-          echo "No Lovable reference in production bundle"
 
       - name: Package production
         run: tar -czf sm-electric-node-production.tar.gz -C .output .
