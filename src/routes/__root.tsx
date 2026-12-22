@@ -335,6 +335,7 @@ function RootShell({ children }: { children: ReactNode }) {
           </div>
         )}
         {children}
+        <SiteSnowfall />
         <EnergyDayGreeting />
         <Scripts />
       </body>
@@ -406,3 +407,85 @@ function EnergyDayGreeting() {
     </div>
   );
 }
+
+/** Seasonal snowfall, active through January 13, using Moscow calendar dates. */
+function SiteSnowfall() {
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Moscow",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      setActive(today >= "2026-12-22" && today <= "2027-01-13");
+    };
+
+    update();
+    const interval = window.setInterval(update, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  if (!active) return null;
+
+  const flakes = [
+    [4, 12, 0, 15], [9, 17, 4, 19], [14, 10, 8, 14], [19, 20, 2, 18],
+    [24, 13, 6, 16], [29, 18, 10, 21], [34, 11, 3, 17], [39, 19, 12, 20],
+    [44, 14, 5, 15], [49, 21, 9, 19], [54, 12, 1, 16], [59, 18, 7, 22],
+    [64, 10, 11, 17], [69, 20, 4, 20], [74, 13, 8, 16], [79, 19, 2, 21],
+    [84, 11, 6, 18], [89, 17, 10, 15], [94, 12, 3, 20], [98, 20, 9, 17],
+    [7, 22, 13, 23], [31, 24, 15, 18], [57, 23, 14, 22], [87, 24, 16, 19],
+  ] as const;
+
+  return (
+    <div className="sm-site-snowfall" aria-hidden="true">
+      <style>{`
+        .sm-site-snowfall {
+          position: fixed;
+          inset: 0;
+          z-index: 40;
+          overflow: hidden;
+          pointer-events: none;
+          contain: strict;
+        }
+        .sm-site-snowflake {
+          position: absolute;
+          top: -28px;
+          color: rgba(255,255,255,.82);
+          text-shadow: 0 0 7px rgba(255,255,255,.45);
+          line-height: 1;
+          user-select: none;
+          animation: sm-snow-fall linear infinite;
+          will-change: transform;
+        }
+        @keyframes sm-snow-fall {
+          0% { transform: translate3d(0,-24px,0) rotate(0deg); }
+          25% { transform: translate3d(14px,28vh,0) rotate(75deg); }
+          50% { transform: translate3d(-10px,56vh,0) rotate(150deg); }
+          75% { transform: translate3d(12px,84vh,0) rotate(230deg); }
+          100% { transform: translate3d(-5px,115vh,0) rotate(320deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sm-site-snowflake { animation: none; opacity: .45; }
+        }
+      `}</style>
+      {flakes.map(([left, size, delay, duration], index) => (
+        <span
+          key={index}
+          className="sm-site-snowflake"
+          style={{
+            left: `${left}%`,
+            fontSize: `${size}px`,
+            animationDelay: `-${delay}s`,
+            animationDuration: `${duration}s`,
+          }}
+        >
+          ❄
+        </span>
+      ))}
+    </div>
+  );
+}
+
