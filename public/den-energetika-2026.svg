@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">С Днём энергетика — SM Electric</title><desc id="desc">Поздравление с Днём энергетика от SM Electric</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080b10"/><stop offset=".58" stop-color="#17212c"/><stop offset="1" stop-color="#101820"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe2a1"/><stop offset="1" stop-color="#e66d20"/></linearGradient>
+ <linearGradient id="yellow" x2="1" y2="1"><stop stop-color="#ffe45c"/><stop offset="1" stop-color="#e5a900"/></linearGradient>
+ <linearGradient id="helmet" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#d7dce2"/><stop offset="1" stop-color="#8f9aa6"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <radialGradient id="shade"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+</defs>
+<rect width="1600" height="900" rx="34" fill="url(#bg)"/>
+<circle cx="1370" cy="585" r="205" fill="url(#sun)" opacity=".85"/>
+<path d="M900 690L1600 520V900H900Z" fill="#101821" opacity=".8"/>
+<path d="M0 730L420 600L760 900H0Z" fill="#05080d" opacity=".8"/>
+<!-- power lines -->
+<g stroke="#111820" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".95">
+ <path d="M1320 110L1200 790M1320 110L1460 790M1245 350H1400M1220 445H1420M1195 555H1445M1170 675H1470M1270 260H1375M1320 110L1150 350M1320 110L1510 350"/>
+ <path d="M1180 350L1480 350M1155 445L1505 445M1130 555L1530 555" stroke-width="5"/>
+ <path d="M1320 110L1280 260L1360 260Z" stroke-width="5"/>
+ <path d="M1200 350L980 260M1400 350L1580 260M1180 445L950 390M1420 445L1590 390" stroke-width="3"/>
+</g>
+<g stroke="#202a34" stroke-width="3" opacity=".8"><path d="M0 650Q350 610 760 690T1600 610"/><path d="M0 705Q400 650 800 740T1600 680"/></g>
+<rect x="22" y="22" width="1556" height="856" rx="26" fill="none" stroke="#f4c400" stroke-width="5"/>
+<!-- logo -->
+<path d="M92 76L48 150H84L68 203L142 112H103L124 76Z" fill="#f4c400"/>
+<text x="155" y="137" fill="#f6f7f8" font-family="Arial,sans-serif" font-size="54" font-weight="800" font-style="italic" letter-spacing="-2">SM ELECTRIC</text>
+<text x="158" y="177" fill="#c6cbd1" font-family="Arial,sans-serif" font-size="19" letter-spacing="5">ЭЛЕКТРОМОНТАЖНЫЕ РАБОТЫ</text>
+<rect x="600" y="74" width="7" height="42" rx="3" fill="#f4c400"/>
+<text x="632" y="109" fill="#f7f7f7" font-family="Arial,sans-serif" font-size="32" font-weight="700">22 декабря</text>
+<!-- helmet -->
+<g transform="translate(40 330)">
+ <ellipse cx="255" cy="420" rx="280" ry="42" fill="#000" opacity=".45"/>
+ <path d="M35 305Q45 125 205 72Q320 30 420 125Q485 190 500 305L540 340Q550 370 510 382H40Q0 365 10 340Z" fill="url(#helmet)" stroke="#77828c" stroke-width="7"/>
+ <path d="M205 78Q180 185 190 305M320 84Q370 190 385 305" stroke="#9aa5ae" stroke-width="18" fill="none" opacity=".7"/>
+ <path d="M12 340Q255 390 540 340L520 380Q255 430 35 380Z" fill="#b9c1c8" stroke="#737f89" stroke-width="6"/>
+ <path d="M280 160L235 240H272L250 295L330 210H290L312 160Z" fill="#eab900"/>
+ <text x="335" y="255" fill="#10151b" font-family="Arial,sans-serif" font-size="30" font-weight="800">SM</text>
+ <text x="335" y="289" fill="#10151b" font-family="Arial,sans-serif" font-size="23" font-weight="800">ELECTRIC</text>
+</g>
+<!-- content -->
+<text x="625" y="265" fill="#fff" font-family="Arial,sans-serif" font-size="92" font-weight="800" font-style="italic" letter-spacing="-3">С Днём</text>
+<text x="625" y="365" fill="#fff" font-family="Arial,sans-serif" font-size="92" font-weight="800" font-style="italic" letter-spacing="-3">энергетика!</text>
+<path d="M635 390Q950 350 1260 375" stroke="#f4c400" stroke-width="10" stroke-linecap="round" fill="none"/>
+<path d="M1320 290L1285 350H1315L1298 405L1360 330H1328L1348 290Z" fill="#f4c400"/>
+<text x="630" y="470" fill="#f6f7f8" font-family="Arial,sans-serif" font-size="30">Поздравляем всех, кто создаёт, поддерживает</text>
+<text x="630" y="510" fill="#f6f7f8" font-family="Arial,sans-serif" font-size="30">и развивает энергетическую инфраструктуру!</text>
+<g font-family="Arial,sans-serif" font-size="27" fill="#f5f6f7">
+ <path d="M660 560L640 595H660L650 625L688 580H665L677 560Z" fill="#f4c400"/><text x="715" y="602">Надёжной и безопасной работы!</text>
+ <path d="M660 645L690 655V680Q690 707 660 722Q630 707 630 680V655Z" fill="none" stroke="#f4c400" stroke-width="7"/><path d="M646 678L657 690L678 665" fill="none" stroke="#f4c400" stroke-width="6"/><text x="715" y="690">Стабильного электроснабжения!</text>
+ <path d="M635 765V740H650V765M660 765V720H675V765M685 765V700H700V765" fill="none" stroke="#f4c400" stroke-width="8"/><text x="715" y="750">Профессионального роста!</text>
+</g>
+<path d="M55 820H1220L1280 820L1310 790L1335 850L1365 745L1400 825H1480" fill="none" stroke="#f4c400" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1470 780)" fill="none" stroke="#f4c400" stroke-width="7"><rect x="0" y="0" width="64" height="55" rx="9"/><path d="M64 16H88V39H64M20 -8V0M44 -8V0"/></g>
+<rect width="1600" height="900" rx="34" fill="url(#shade)"/>
+</svg>
