@@ -23,6 +23,11 @@ on:
         required: true
         type: boolean
         default: false
+      deploy_production:
+        description: "Deploy the verified archive to production with backup and rollback"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -204,7 +209,7 @@ jobs:
           echo "No production application files were changed and no process was restarted."
           REMOTE
 
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "push" || ( "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "${{ inputs.deploy_production }}" == "true" ) ]]; then
             echo "Starting protected production deployment..."
             ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" "sudo -n /usr/local/sbin/sm-electric-deploy"
           else
