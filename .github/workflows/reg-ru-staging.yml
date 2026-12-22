@@ -188,6 +188,11 @@ jobs:
           else
             echo "sudo is unavailable to the SSH account"
           fi
+          echo "Deployment identity and path permissions:"
+          id
+          getent group smdeploy || true
+          stat -c 'path=%n owner=%U uid=%u group=%G gid=%g mode=%a' "$site" "$site/.output"
+          namei -l "$site/.output" || true
           echo "Production .output write-permission probe:"
           probe="$site/.output/.smdeploy-write-test"
           if ( : > "$probe" ) 2>/dev/null; then
