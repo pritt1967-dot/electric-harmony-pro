@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "src/**"
+      - "public/**"
       - "server.ts"
       - "vite.config.ts"
       - "package.json"
