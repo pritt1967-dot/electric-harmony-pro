@@ -188,5 +188,14 @@ jobs:
           else
             echo "sudo is unavailable to the SSH account"
           fi
-          echo "Read-only inspection complete; no production signal or file change."
+          echo "Production .output write-permission probe:"
+          probe="$site/.smdeploy-write-test-$"
+          if ( : > "$probe" ) 2>/dev/null; then
+            echo "SSH account can create a temporary file in production .output"
+            rm -f "$probe"
+            echo "Temporary probe removed; no application files changed."
+          else
+            echo "SSH account still cannot write to production .output."
+          fi
+          echo "No production application files were changed and no process was restarted."
           REMOTE
