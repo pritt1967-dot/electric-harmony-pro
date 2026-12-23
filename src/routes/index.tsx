@@ -82,6 +82,7 @@ function Index() {
 
   return (
     <div className="dark min-h-screen overflow-x-hidden bg-background text-foreground">
+      <HolidayGreeting />
       <Header />
       <main>
         <Hero
@@ -94,7 +95,6 @@ function Index() {
             "Проектирование, монтаж и модернизация электрики для квартир, домов и коммерческих объектов."
           }
         />
-        <HolidayGreeting />
         <Services
           services={data.services}
           title={c.services_title ?? "Услуги"}
