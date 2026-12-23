@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { Header, MobileCtaBar } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
+import { HolidayGreeting } from "@/components/site/HolidayGreeting";
 import { Services } from "@/components/site/Services";
 import { PanelBuild } from "@/components/site/PanelBuild";
 import { Works } from "@/components/site/Works";
@@ -93,6 +94,7 @@ function Index() {
             "Проектирование, монтаж и модернизация электрики для квартир, домов и коммерческих объектов."
           }
         />
+        <HolidayGreeting />
         <Services
           services={data.services}
           title={c.services_title ?? "Услуги"}
