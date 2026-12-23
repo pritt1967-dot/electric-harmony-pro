@@ -90,7 +90,7 @@ jobs:
           retention-days: 7
 
       - name: Upload to REG.RU staging only
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true)
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true)
         env:
           SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
           SSH_PORT: ${{ secrets.REG_RU_SSH_PORT }}
