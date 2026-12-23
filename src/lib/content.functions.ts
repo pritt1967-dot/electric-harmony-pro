@@ -32,7 +32,6 @@ export type ProjectImage = {
 export type ProjectVideo = {
   id: string;
   storage_path: string;
-  file_name: string;
   mime_type: string;
   poster_url: string;
   caption: string;
@@ -116,7 +115,7 @@ export const getSiteData = createServerFn({ method: "GET" }).handler(
       portfolio
         .from("projects")
         .select(
-          "id, slug, title, description, location, category, customer_name, task, works_done, equipment, result_text, warranty_text, work_date, cover_image, sort_order, project_images(id, image_url, caption, alt, sort_order), project_videos(id, storage_path, file_name, mime_type, poster_url, caption, sort_order)",
+          "id, slug, title, description, location, category, customer_name, task, works_done, equipment, result_text, warranty_text, work_date, cover_image, sort_order, project_images(id, image_url, caption, alt, sort_order), project_videos(id, storage_path, mime_type, poster_url, caption, sort_order)",
         )
         .eq("is_published", true)
         .order("sort_order", { ascending: true }),
