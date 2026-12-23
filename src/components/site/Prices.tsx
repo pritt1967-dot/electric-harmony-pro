@@ -32,17 +32,17 @@ export function Prices({ items }: { items: PriceHighlight[] }) {
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {items.map((item, i) => (
             <Reveal as="li" key={item.key} delay={Math.min(i, 8) * 50}>
-              <div className="card-premium flex h-full flex-col p-6 sm:p-7">
-                <h3 className="text-lg font-bold tracking-tight">{item.title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+              <div className="card-ink flex h-full flex-col p-6 sm:p-7">
+                <h3 className="text-lg font-bold tracking-tight text-ink-foreground">{item.title}</h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
                   {item.note}
                 </p>
-                <p className="mt-6 flex items-baseline gap-1.5 border-t border-border pt-4 text-2xl font-extrabold tracking-tight">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="mt-6 flex items-baseline gap-1.5 border-t border-ink-border pt-4 text-2xl font-extrabold tracking-tight text-ink-foreground">
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">
                     от
                   </span>
                   {money(item.price)} ₽
-                  <span className="text-sm font-semibold text-muted-foreground">
+                  <span className="text-sm font-semibold text-ink-muted">
                     /{item.unit}
                   </span>
                 </p>
