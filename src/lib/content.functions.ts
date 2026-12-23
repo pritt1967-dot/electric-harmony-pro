@@ -29,6 +29,16 @@ export type ProjectImage = {
   sort_order: number;
 };
 
+export type ProjectVideo = {
+  id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  poster_url: string;
+  caption: string;
+  sort_order: number;
+};
+
 export type ProjectRow = {
   id: string;
   slug: string;
@@ -37,10 +47,16 @@ export type ProjectRow = {
   location: string;
   category: string;
   customer_name: string;
+  task: string;
+  works_done: string;
+  equipment: string;
+  result_text: string;
+  warranty_text: string;
   work_date: string | null;
   cover_image: string;
   sort_order: number;
   images: ProjectImage[];
+  videos: ProjectVideo[];
 };
 
 export type PriceHighlight = {
@@ -100,7 +116,7 @@ export const getSiteData = createServerFn({ method: "GET" }).handler(
       portfolio
         .from("projects")
         .select(
-          "id, slug, title, description, location, category, customer_name, work_date, cover_image, sort_order, project_images(id, image_url, caption, alt, sort_order)",
+          "id, slug, title, description, location, category, customer_name, task, works_done, equipment, result_text, warranty_text, work_date, cover_image, sort_order, project_images(id, image_url, caption, alt, sort_order), project_videos(id, storage_path, file_name, mime_type, poster_url, caption, sort_order)",
         )
         .eq("is_published", true)
         .order("sort_order", { ascending: true }),
@@ -129,10 +145,18 @@ export const getSiteData = createServerFn({ method: "GET" }).handler(
       location: p.location,
       category: p.category,
       customer_name: p.customer_name,
+      task: p.task,
+      works_done: p.works_done,
+      equipment: p.equipment,
+      result_text: p.result_text,
+      warranty_text: p.warranty_text,
       work_date: p.work_date,
       cover_image: p.cover_image,
       sort_order: p.sort_order,
       images: [...(p.project_images ?? [])].sort(
+        (a, b) => a.sort_order - b.sort_order,
+      ),
+      videos: [...(p.project_videos ?? [])].sort(
         (a, b) => a.sort_order - b.sort_order,
       ),
     }));
