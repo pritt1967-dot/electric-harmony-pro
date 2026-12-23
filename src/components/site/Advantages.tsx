@@ -16,7 +16,7 @@ export function Advantages() {
 
         <div className="mt-12 grid gap-5 lg:grid-cols-3 lg:gap-6">
           <Reveal as="article">
-            <div className="card-premium h-full overflow-hidden">
+            <div className="card-ink h-full overflow-hidden text-ink-foreground">
               <img
                 src={workWiring}
                 alt="Аккуратный монтаж электропроводки с ровной раскладкой трасс"
@@ -25,7 +25,7 @@ export function Advantages() {
               />
               <div className="p-6 sm:p-7">
                 <h3 className="text-lg font-bold tracking-tight">Аккуратный монтаж</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Ровные трассы, продуманная раскладка кабеля и чистая работа на
                   объекте — это видно на реальных фотографиях наших работ.
                 </p>
@@ -34,7 +34,7 @@ export function Advantages() {
           </Reveal>
 
           <Reveal as="article" delay={80}>
-            <div className="card-premium h-full overflow-hidden">
+            <div className="card-ink h-full overflow-hidden text-ink-foreground">
               <div className="grid aspect-[4/3] w-full place-items-center bg-secondary/70 p-6">
                 <div className="w-full max-w-xs space-y-2.5">
                   {[
@@ -57,7 +57,7 @@ export function Advantages() {
               </div>
               <div className="p-6 sm:p-7">
                 <h3 className="text-lg font-bold tracking-tight">Понятная смета</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Расчёт формируется из действующего прайс-листа по позициям, с
                   единицами измерения и итоговой суммой. Отправляем PDF.
                 </p>
@@ -66,7 +66,7 @@ export function Advantages() {
           </Reveal>
 
           <Reveal as="article" delay={160}>
-            <div className="card-premium h-full overflow-hidden">
+            <div className="card-ink h-full overflow-hidden text-ink-foreground">
               <img
                 src={workPanel}
                 alt="Профессиональная сборка электрощита с маркировкой линий"
@@ -77,7 +77,7 @@ export function Advantages() {
                 <h3 className="text-lg font-bold tracking-tight">
                   Профессиональная сборка щитов
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Щиты для квартир, домов и коммерческих объектов: понятная
                   структура, маркировка линий, аккуратное расключение.
                 </p>
