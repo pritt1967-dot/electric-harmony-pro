@@ -1,8 +1,19 @@
 import { useEffect, useState } from "react";
-import { Snowflake, Sparkles } from "lucide-react";
+import { Snowflake } from "lucide-react";
 
 const START = new Date("2026-12-24T00:00:00");
 const END = new Date("2027-01-14T00:00:00");
+const MESSAGE = "С наступающим Новым годом и светлого Рождества! Спасибо, что доверяете SM Electric!";
+
+function GreetingRun() {
+  return (
+    <span className="holiday-ticker__message">
+      <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-brand" />
+      <span>{MESSAGE}</span>
+      <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-brand" />
+    </span>
+  );
+}
 
 export function HolidayGreeting() {
   const [visible, setVisible] = useState(false);
@@ -15,51 +26,62 @@ export function HolidayGreeting() {
   if (!visible) return null;
 
   return (
-    <section
-      aria-labelledby="holiday-greeting-title"
-      className="relative isolate overflow-hidden border-y border-brand/20 bg-[linear-gradient(115deg,#17191c_0%,#202329_52%,#17191c_100%)] text-white"
+    <div
+      aria-label={MESSAGE}
+      className="holiday-ticker relative z-50 h-9 overflow-hidden border-b border-brand/35 bg-[#15171a] text-white"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 12% 18%, rgba(232,184,50,.22) 0, transparent 22%), radial-gradient(circle at 88% 82%, rgba(232,184,50,.16) 0, transparent 25%)",
-        }}
-      />
-      <div className="pointer-events-none absolute -right-8 -top-10 text-brand/10" aria-hidden="true">
-        <Snowflake className="size-52 sm:size-64" strokeWidth={0.7} />
-      </div>
-      <div className="relative mx-auto grid max-w-7xl gap-6 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12 lg:py-16">
-        <div className="max-w-3xl">
-          <p className="mb-4 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand sm:text-xs">
-            <Sparkles className="size-4" aria-hidden="true" />
-            S&amp;M Electric · 2027
-          </p>
-          <h2
-            id="holiday-greeting-title"
-            className="text-balance text-3xl font-extrabold uppercase leading-[1.05] tracking-[-0.04em] sm:text-4xl lg:text-5xl"
-          >
-            С наступающим <span className="text-brand">Новым годом!</span>
-            <span className="mt-2 block text-xl font-bold normal-case tracking-normal text-white/90 sm:text-2xl lg:text-3xl">
-              И светлого Рождества!
-            </span>
-          </h2>
-          <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-            Пусть новый год принесёт в каждый дом тепло, спокойствие и уверенность
-            в завтрашнем дне. Спасибо, что доверяете нам!
-          </p>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-brand/90">
-            С уважением, команда SM Electric
-          </p>
+      <div className="holiday-ticker__track flex h-full w-max items-center">
+        <div className="holiday-ticker__group flex h-full shrink-0 items-center">
+          <GreetingRun />
+          <span aria-hidden="true" className="px-8 text-brand/70">✦</span>
+          <GreetingRun />
+          <span aria-hidden="true" className="px-8 text-brand/70">✦</span>
         </div>
-        <div className="hidden items-center justify-center lg:flex" aria-hidden="true">
-          <div className="grid size-36 place-items-center rounded-full border border-brand/30 bg-brand/[0.06] shadow-[0_0_70px_rgba(232,184,50,0.10)]">
-            <Snowflake className="size-20 text-brand/80" strokeWidth={0.8} />
-          </div>
+        <div aria-hidden="true" className="holiday-ticker__group flex h-full shrink-0 items-center">
+          <GreetingRun />
+          <span className="px-8 text-brand/70">✦</span>
+          <GreetingRun />
+          <span className="px-8 text-brand/70">✦</span>
         </div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent" aria-hidden="true" />
-    </section>
+      <style>{`
+        .holiday-ticker__track {
+          animation: holiday-ticker-scroll 34s linear infinite;
+          will-change: transform;
+        }
+        .holiday-ticker__group { min-width: max-content; }
+        .holiday-ticker__message {
+          display: inline-flex;
+          align-items: center;
+          gap: .65rem;
+          padding-inline: 1.5rem;
+          white-space: nowrap;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: .015em;
+        }
+        .holiday-ticker:hover .holiday-ticker__track,
+        .holiday-ticker:focus-within .holiday-ticker__track {
+          animation-play-state: paused;
+        }
+        @keyframes holiday-ticker-scroll {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+        @media (max-width: 640px) {
+          .holiday-ticker__track { animation-duration: 42s; }
+          .holiday-ticker__message { font-size: 11px; padding-inline: 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .holiday-ticker__track { animation: none; }
+          .holiday-ticker__group[aria-hidden="true"] { display: none; }
+          .holiday-ticker__track { width: 100%; justify-content: center; }
+          .holiday-ticker__group:first-child {
+            width: 100%; justify-content: center; overflow: hidden;
+          }
+          .holiday-ticker__group:first-child > :nth-child(n+3) { display: none; }
+        }
+      `}</style>
+    </div>
   );
 }
