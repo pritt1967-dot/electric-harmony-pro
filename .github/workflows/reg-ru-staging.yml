@@ -118,8 +118,8 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           port="${SSH_PORT:-22}"
-          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 .env.portfolio.production "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
-          ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" bash -s -- "$STAGING_DIR" <<'REMOTE'
+          timeout 120s scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 .env.portfolio.production "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
+          timeout 240s ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" bash -s -- "$STAGING_DIR" <<'REMOTE'
           set -euo pipefail
           staging_dir="$1"
           app_dir="$staging_dir/app"
@@ -167,67 +167,6 @@ jobs:
           [[ "$robots_code" == 200 ]]
           echo "Staging checks passed. Production was not changed."
 
-          echo "Read-only ISPmanager supervisor inspection:"
-          site="/var/www/www-root/data/www.sm-electric.ru"
-          test -d "$site"
-          stat -c 'Directory owner=%U group=%G mode=%a' "$site"
-          pid="$(ps -eo pid,args | awk '$0 ~ /node --env-file=.*\.env\.portfolio\.production/ && $0 ~ /\.output\/server\/index\.mjs/ {print $1; exit}')"
-          if [[ -n "$pid" ]]; then
-            ppid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
-            echo "Node PID=$pid parent PID=$ppid"
-            ps -o pid,ppid,user,stat,lstart,args -p "$pid","$ppid"
-            if command -v pstree >/dev/null 2>&1; then pstree -asp "$pid" || true; fi
-            for proc in "$pid" "$ppid"; do
-              if [[ -r "/proc/$proc/cgroup" ]]; then echo "cgroup for $proc:"; cat "/proc/$proc/cgroup"; fi
-              if [[ -r "/proc/$proc/cmdline" ]]; then echo "cmdline for $proc:"; tr '\0' ' ' < "/proc/$proc/cmdline"; echo; fi
-            done
-          else
-            echo "Production Node process not visible."
-          fi
-          echo "PM2 read-only inspection:"
-          echo "SSH identity:"
-          id
-          echo "PM2 executable candidates:"
-          for candidate in /var/www/www-root/data/.nvm/versions/node/v24.21.0/bin/pm2 /usr/bin/pm2 /usr/local/bin/pm2; do
-            if [[ -x "$candidate" ]]; then echo "FOUND $candidate"; "$candidate" --version || true; "$candidate" list || true; fi
-          done
-          echo "PM2 environment from supervisor:"
-          supervisor_pid="$(ps -eo pid,args | awk '$0 ~ /PM2 v7/ && $0 !~ /awk/ {print $1; exit}')"
-          if [[ -n "$supervisor_pid" && -r "/proc/$supervisor_pid/environ" ]]; then
-            tr '\0' '\n' < "/proc/$supervisor_pid/environ" | grep -E '^(HOME|PM2_HOME|PATH)=' || true
-          fi
-          echo "Writable production paths (read-only test):"
-          for path in "$site" "$site/.output" "$site/.env.portfolio.production"; do
-            if [[ -e "$path" ]]; then
-              stat -c '%A %U:%G %n' "$path"
-              [[ -w "$path" ]] && echo "writable-by-SSH-user" || echo "not-writable-by-SSH-user"
-            else
-              echo "missing: $path"
-            fi
-          done
-          echo "Privilege and PM2 access checks (read-only):"
-          if command -v sudo >/dev/null 2>&1; then
-            sudo -n -l 2>&1 || true
-            sudo -n -u www-root id 2>&1 || true
-            sudo -n -u www-root env HOME=/var/www/www-root PM2_HOME=/var/www/www-root/.pm2 /var/www/www-root/data/.nvm/versions/node/v24.21.0/bin/pm2 list 2>&1 || true
-          else
-            echo "sudo is unavailable to the SSH account"
-          fi
-          echo "Deployment identity and path permissions:"
-          id
-          getent group smdeploy || true
-          stat -c 'path=%n owner=%U uid=%u group=%G gid=%g mode=%a' "$site" "$site/.output"
-          namei -l "$site/.output" || true
-          echo "Production .output write-permission probe:"
-          probe="$site/.output/.smdeploy-write-test"
-          if ( : > "$probe" ) 2>/dev/null; then
-            echo "SSH account can create a temporary file inside production .output"
-            rm -f "$probe"
-            echo "Temporary probe removed; no application files changed."
-          else
-            echo "SSH account still cannot create a file inside production .output."
-          fi
-          echo "No production application files were changed and no process was restarted."
           REMOTE
 
           if [[ "$GITHUB_EVENT_NAME" == "push" || ( "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "${{ inputs.deploy_production }}" == "true" ) ]]; then
