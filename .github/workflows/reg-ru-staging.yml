@@ -142,7 +142,16 @@ jobs:
             if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
             sleep 1
           done
-          if [[ "$ready" != 1 ]]; then echo "Staging HTTP smoke test failed."; tail -80 "$log_file" || true; exit 1; fi
+          if [[ "$ready" != 1 ]]; then
+            echo "Staging HTTP smoke test failed. Capturing response details:"
+            body_file="/tmp/sm-electric-staging-response.html"
+            status_code="$(curl -sS --max-time 10 -o "$body_file" -w '%{http_code}' http://127.0.0.1:10001/ || true)"
+            echo "HTTP status: $status_code"
+            if [[ -f "$body_file" ]]; then head -c 5000 "$body_file" || true; echo; fi
+            echo "Application log:"
+            tail -120 "$log_file" || true
+            exit 1
+          fi
           robots_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:10001/robots.txt)"
           echo "/ => HTTP 200"
           echo "/robots.txt => HTTP $robots_code"
