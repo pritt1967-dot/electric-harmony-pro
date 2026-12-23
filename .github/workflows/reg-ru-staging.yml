@@ -50,8 +50,11 @@ jobs:
         with:
           node-version: 24.21.0
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: bun install --frozen-lockfile
 
       - name: Build standalone Node server
         run: env -u LOVABLE_SANDBOX -u DEV_SERVER__PROJECT_PATH NITRO_PRESET=node-server npm run build
@@ -90,7 +93,7 @@ jobs:
           retention-days: 7
 
       - name: Upload to REG.RU staging only
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true)
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.upload_to_staging == true)
         env:
           SSH_HOST: ${{ secrets.REG_RU_SSH_HOST }}
           SSH_PORT: ${{ secrets.REG_RU_SSH_PORT }}
@@ -115,7 +118,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           port="${SSH_PORT:-22}"
-          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
+          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 .env.portfolio.production "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
           ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" bash -s -- "$STAGING_DIR" <<'REMOTE'
           set -euo pipefail
           staging_dir="$1"
@@ -130,7 +133,9 @@ jobs:
           "$node_bin" --check "$app_dir/server/index.mjs"
           if ss -ltn | grep -q ':10001 '; then echo "Staging port 10001 is occupied; refusing to interrupt any process."; exit 1; fi
           log_file="/tmp/sm-electric-staging-smoke.log"
-          NITRO_HOST=127.0.0.1 NITRO_PORT=10001 "$node_bin" "$app_dir/server/index.mjs" >"$log_file" 2>&1 &
+          sed '/^PORTFOLIO_SUPABASE_SERVER_KEY_VAR=/d' "$staging_dir/.env.portfolio.production" > "$app_dir/.env.portfolio.staging"
+          test -s "$app_dir/.env.portfolio.staging"
+          NITRO_HOST=127.0.0.1 NITRO_PORT=10001 "$node_bin" --env-file="$app_dir/.env.portfolio.staging" "$app_dir/server/index.mjs" >"$log_file" 2>&1 &
           app_pid=$!
           cleanup() { kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true; }
           trap cleanup EXIT
@@ -140,7 +145,22 @@ jobs:
             if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
             sleep 1
           done
-          if [[ "$ready" != 1 ]]; then echo "Staging HTTP smoke test failed."; tail -80 "$log_file" || true; exit 1; fi
+          if [[ "$ready" != 1 ]]; then
+            echo "Staging HTTP smoke test failed. Capturing response details:"
+            body_file="/tmp/sm-electric-staging-response.html"
+            status_code="$(curl -sS --max-time 10 -o "$body_file" -w '%{http_code}' http://127.0.0.1:10001/ || true)"
+            echo "HTTP status: $status_code"
+            if [[ -f "$body_file" ]]; then
+              echo "Response body tail (last 20000 bytes):"
+              tail -c 20000 "$body_file" || true
+              echo
+              echo "Extracted SSR error markers:"
+              grep -Eo '.{0,180}(Не удалось загрузить контент|HTTPError|Internal Server Error|Error:|errorMessage|error:|message).{0,500}' "$body_file" | tail -30 || true
+            fi
+            echo "Application log:"
+            tail -120 "$log_file" || true
+            exit 1
+          fi
           robots_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:10001/robots.txt)"
           echo "/ => HTTP 200"
           echo "/robots.txt => HTTP $robots_code"

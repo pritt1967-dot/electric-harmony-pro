@@ -40,9 +40,8 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
               </p>
             </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-7 text-balance text-[clamp(2.2rem,5vw,3.9rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.045em]">
-                Электромонтаж
-                <span className="block text-brand">без компромиссов</span>
+              <h1 className="mt-7 max-w-3xl text-balance text-[clamp(2.2rem,5vw,3.9rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.045em]">
+                {title}
               </h1>
             </Reveal>
             <Reveal delay={150}>
@@ -56,20 +55,19 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
                   href="#contacts"
                   className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-brand-foreground shadow-brand transition-transform duration-300 hover:scale-[1.03] sm:w-auto"
                 >
-                  Рассчитать стоимость <ArrowRight className="size-5" />
+                  Получить расчёт <ArrowRight className="size-5" />
                 </a>
                 <a
                   href="#works"
                   className="group inline-flex h-14 items-center justify-center gap-2 rounded-full border border-ink-border px-7 text-sm font-semibold text-ink-foreground transition-colors hover:border-brand hover:text-brand"
                 >
-                  Смотреть наши работы
+                  Посмотреть объекты
                   <span aria-hidden className="transition-transform group-hover:translate-x-1">
                     →
                   </span>
                 </a>
               </div>
             </Reveal>
-            <p className="sr-only">{title}</p>
           </div>
 
           <Reveal delay={120}>

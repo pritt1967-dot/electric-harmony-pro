@@ -199,10 +199,36 @@ function ProjectBlock({
           </span>
         )}
       </div>
+      {project.category && (
+        <span className="mt-4 inline-flex rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand">
+          {project.category}
+        </span>
+      )}
+      {project.customer_name && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Заказчик: <span className="font-semibold text-foreground">{project.customer_name}</span>
+        </p>
+      )}
       {project.description && (
         <p className={`mt-4 max-w-3xl leading-relaxed text-muted-foreground ${showFullGallery ? "whitespace-pre-line" : ""}`}>
           {project.description}
         </p>
+      )}
+      {(project.task || project.works_done || project.equipment || project.result_text || project.warranty_text) && (
+        <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+          {[
+            ["Задача", project.task],
+            ["Выполненные работы", project.works_done],
+            ["Оборудование и материалы", project.equipment],
+            ["Результат", project.result_text],
+            ["Гарантия", project.warranty_text],
+          ].filter((item) => item[1]?.trim()).map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-border bg-background/70 p-4">
+              <dt className="text-xs font-bold uppercase tracking-[0.1em] text-brand">{label}</dt>
+              <dd className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {cover && (
@@ -213,6 +239,32 @@ function ProjectBlock({
         >
           Смотреть объект →
         </button>
+      )}
+
+      {project.videos.length > 0 && (
+        <div className="mt-7">
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-[0.1em]">Видео с объекта</h4>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {project.videos.map((video) => {
+              const videoUrl = video.storage_path.split("/").map(encodeURIComponent).join("/");
+              return (
+                <figure key={video.id} className="overflow-hidden rounded-xl border border-border bg-background">
+                  <video
+                    className="aspect-video w-full bg-ink"
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={video.poster_url || undefined}
+                  >
+                    <source src={`/api/public/video/${videoUrl}`} type={video.mime_type || "video/mp4"} />
+                    Ваш браузер не поддерживает воспроизведение видео.
+                  </video>
+                  {video.caption && <figcaption className="p-3 text-xs leading-relaxed text-muted-foreground">{video.caption}</figcaption>}
+                </figure>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {rest.length > 0 && (
