@@ -80,7 +80,7 @@ function Index() {
   const c = data.content;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div className="dark min-h-screen overflow-x-hidden bg-background text-foreground">
       <Header />
       <main>
         <Hero
