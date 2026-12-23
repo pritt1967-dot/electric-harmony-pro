@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { Snowflake, Sparkles } from "lucide-react";
+import { Snowflake } from "lucide-react";
 
 const START = new Date("2026-12-24T00:00:00");
 const END = new Date("2027-01-14T00:00:00");
+
+const MESSAGE =
+  "С наступающим Новым годом и светлого Рождества! Спасибо, что доверяете SM Electric!";
 
 export function HolidayGreeting() {
   const [visible, setVisible] = useState(false);
@@ -15,51 +18,48 @@ export function HolidayGreeting() {
   if (!visible) return null;
 
   return (
-    <section
-      aria-labelledby="holiday-greeting-title"
-      className="relative isolate overflow-hidden border-y border-brand/20 bg-[linear-gradient(115deg,#17191c_0%,#202329_52%,#17191c_100%)] text-white"
+    <div
+      role="region"
+      aria-label="Новогоднее поздравление SM Electric"
+      className="holiday-marquee relative z-50 overflow-hidden border-b border-brand/40 bg-[#17191c] text-white"
     >
+      <style>{`
+        @keyframes sm-electric-holiday-marquee {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+        .holiday-marquee__track {
+          display: flex;
+          width: max-content;
+          animation: sm-electric-holiday-marquee 34s linear infinite;
+        }
+        .holiday-marquee:hover .holiday-marquee__track,
+        .holiday-marquee:focus-within .holiday-marquee__track {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .holiday-marquee__track { animation: none; width: 100%; justify-content: center; }
+          .holiday-marquee__copy--duplicate { display: none; }
+        }
+      `}</style>
+      <div className="holiday-marquee__track min-h-9 items-center py-2">
+        {[0, 1].map((copy) => (
+          <span
+            key={copy}
+            aria-hidden={copy === 1}
+            className={`flex shrink-0 items-center gap-3 px-8 text-xs font-semibold tracking-wide sm:px-12 sm:text-sm ${copy === 1 ? "holiday-marquee__copy--duplicate" : ""}`}
+          >
+            <Snowflake className="size-4 shrink-0 text-brand" aria-hidden="true" />
+            <span>{MESSAGE}</span>
+            <Snowflake className="size-4 shrink-0 text-brand" aria-hidden="true" />
+            <span className="text-brand/80" aria-hidden="true">✦</span>
+          </span>
+        ))}
+      </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 12% 18%, rgba(232,184,50,.22) 0, transparent 22%), radial-gradient(circle at 88% 82%, rgba(232,184,50,.16) 0, transparent 25%)",
-        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand to-transparent"
       />
-      <div className="pointer-events-none absolute -right-8 -top-10 text-brand/10" aria-hidden="true">
-        <Snowflake className="size-52 sm:size-64" strokeWidth={0.7} />
-      </div>
-      <div className="relative mx-auto grid max-w-7xl gap-6 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12 lg:py-16">
-        <div className="max-w-3xl">
-          <p className="mb-4 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand sm:text-xs">
-            <Sparkles className="size-4" aria-hidden="true" />
-            S&amp;M Electric · 2027
-          </p>
-          <h2
-            id="holiday-greeting-title"
-            className="text-balance text-3xl font-extrabold uppercase leading-[1.05] tracking-[-0.04em] sm:text-4xl lg:text-5xl"
-          >
-            С наступающим <span className="text-brand">Новым годом!</span>
-            <span className="mt-2 block text-xl font-bold normal-case tracking-normal text-white/90 sm:text-2xl lg:text-3xl">
-              И светлого Рождества!
-            </span>
-          </h2>
-          <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-            Пусть новый год принесёт в каждый дом тепло, спокойствие и уверенность
-            в завтрашнем дне. Спасибо, что доверяете нам!
-          </p>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-brand/90">
-            С уважением, команда SM Electric
-          </p>
-        </div>
-        <div className="hidden items-center justify-center lg:flex" aria-hidden="true">
-          <div className="grid size-36 place-items-center rounded-full border border-brand/30 bg-brand/[0.06] shadow-[0_0_70px_rgba(232,184,50,0.10)]">
-            <Snowflake className="size-20 text-brand/80" strokeWidth={0.8} />
-          </div>
-        </div>
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent" aria-hidden="true" />
-    </section>
+    </div>
   );
 }
