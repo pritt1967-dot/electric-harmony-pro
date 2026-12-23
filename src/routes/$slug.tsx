@@ -116,12 +116,12 @@ function ServicePageView() {
       />
 
       <main>
-        <section className="border-b border-border bg-secondary/40 py-10 lg:py-16">
+        <section className="relative overflow-hidden border-b border-ink-border bg-ink py-12 text-ink-foreground lg:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h1 className="max-w-4xl text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+            <h1 className="max-w-4xl text-[clamp(2.1rem,5vw,4rem)] font-extrabold uppercase leading-[.98] tracking-[-.04em] text-ink-foreground">
               {page.h1}
             </h1>
-            <p className="mt-4 max-w-3xl text-base text-muted-foreground sm:text-lg">
+            <p className="mt-5 max-w-3xl text-base leading-relaxed text-ink-muted sm:text-lg">
               {page.intro}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -133,7 +133,7 @@ function ServicePageView() {
               </a>
               <a
                 href={CONTACTS.phoneHref}
-                className="inline-flex items-center gap-2 rounded-sm border border-border px-6 py-3.5 text-sm font-bold text-foreground"
+                className="inline-flex items-center gap-2 rounded-sm border border-ink-border px-6 py-3.5 text-sm font-bold text-ink-foreground transition-colors hover:border-brand hover:text-brand"
               >
                 <Phone className="size-4 text-brand" /> {CONTACTS.phoneDisplay}
               </a>
@@ -150,11 +150,11 @@ function ServicePageView() {
                 </p>
               ))}
             </div>
-            <div className="rounded-xl border border-border bg-card p-6">
-              <h2 className="text-lg font-bold text-foreground">Что входит в работы</h2>
+            <div className="card-ink rounded-xl p-6 text-ink-foreground">
+              <h2 className="text-lg font-bold text-ink-foreground">Что входит в работы</h2>
               <ul className="mt-4 space-y-2.5">
                 {page.works.map((w) => (
-                  <li key={w} className="flex gap-2.5 text-sm text-muted-foreground">
+                  <li key={w} className="flex gap-2.5 text-sm text-ink-muted">
                     <Check className="mt-0.5 size-4 shrink-0 text-brand" />
                     <span>{w}</span>
                   </li>
@@ -164,14 +164,14 @@ function ServicePageView() {
           </div>
         </section>
 
-        <section className="border-y border-border bg-secondary/40 py-12 lg:py-16">
+        <section className="border-y border-ink-border bg-ink py-12 text-ink-foreground lg:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">Преимущества</h2>
+            <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">Преимущества</h2>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {page.benefits.map((b) => (
-                <div key={b.title} className="rounded-xl border border-border bg-background p-5">
-                  <p className="font-bold text-foreground">{b.title}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{b.text}</p>
+                <div key={b.title} className="card-ink rounded-xl p-5">
+                  <p className="font-bold text-ink-foreground">{b.title}</p>
+                  <p className="mt-2 text-sm text-ink-muted">{b.text}</p>
                 </div>
               ))}
             </div>
@@ -180,17 +180,17 @@ function ServicePageView() {
 
         <section className="py-12 lg:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">
+            <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">
               Как выполняем работу
             </h2>
             <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {page.steps.map((s, i) => (
-                <li key={s.title} className="rounded-xl border border-border bg-card p-5">
+                <li key={s.title} className="card-premium rounded-xl p-5">
                   <span className="font-mono text-xs text-brand">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <p className="mt-2 font-bold text-foreground">{s.title}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{s.text}</p>
+                  <p className="mt-2 text-sm text-ink-muted">{s.text}</p>
                 </li>
               ))}
             </ol>
@@ -198,15 +198,15 @@ function ServicePageView() {
         </section>
 
         {prices.length > 0 && (
-          <section className="border-y border-border bg-secondary/40 py-12 lg:py-16">
+          <section className="border-y border-ink-border bg-ink py-12 text-ink-foreground lg:py-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">
+              <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">
                 Ориентировочная стоимость
               </h2>
               <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {prices.map((p) => (
-                  <div key={p.category} className="rounded-xl border border-border bg-background p-5">
-                    <p className="text-sm text-muted-foreground">{p.name}</p>
+                  <div key={p.category} className="card-ink rounded-xl p-5">
+                    <p className="text-sm text-ink-muted">{p.name}</p>
                     <p className="mt-2 text-2xl font-extrabold text-foreground">
                       от {p.price.toLocaleString("ru-RU")} ₽
                       <span className="ml-1 text-sm font-medium text-muted-foreground">
@@ -237,7 +237,7 @@ function ServicePageView() {
         {examples.length > 0 && (
           <section className="py-12 lg:py-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">
+              <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">
                 Примеры выполненных работ
               </h2>
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -256,7 +256,7 @@ function ServicePageView() {
                       />
                     )}
                     <div className="p-5">
-                      <p className="font-bold text-foreground">{w.title}</p>
+                      <p className="font-bold text-ink-foreground">{w.title}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {w.city || w.location}
                       </p>
@@ -274,16 +274,16 @@ function ServicePageView() {
           </section>
         )}
 
-        <section className="border-y border-border bg-secondary/40 py-12 lg:py-16">
+        <section className="border-y border-ink-border bg-ink py-12 text-ink-foreground lg:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">
+            <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">
               Частые вопросы
             </h2>
             <div className="mt-8 space-y-4">
               {page.faq.map((f) => (
-                <div key={f.q} className="rounded-xl border border-border bg-background p-5">
-                  <p className="font-bold text-foreground">{f.q}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{f.a}</p>
+                <div key={f.q} className="card-ink rounded-xl p-5">
+                  <p className="font-bold text-ink-foreground">{f.q}</p>
+                  <p className="mt-2 text-sm text-ink-muted">{f.a}</p>
                 </div>
               ))}
             </div>
@@ -292,7 +292,7 @@ function ServicePageView() {
 
         <section className="py-12 lg:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-2xl font-extrabold text-foreground sm:text-3xl">Другие услуги</h2>
+            <h2 className="text-2xl font-extrabold uppercase text-foreground sm:text-3xl">Другие услуги</h2>
             <div className="mt-6 flex flex-wrap gap-3">
               {related.map((s) => (
                 <a
