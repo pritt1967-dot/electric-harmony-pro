@@ -158,7 +158,7 @@ function NewYearTicker() {
 
   if (!visible) return null;
 
-  const message = "С НОВЫМ 2027 ГОДОМ · ТЕПЛА И УЮТА В КАЖДОМ ДОМЕ · СВЕТА, НАДЁЖНОСТИ И БЕЗОПАСНОСТИ · S&M ELECTRIC";
+  const message = "С НАСТУПАЮЩИМ НОВЫМ ГОДОМ И РОЖДЕСТВОМ · S&M ELECTRIC";
   return (
     <div className="new-year-ticker" role="region" aria-label="Новогоднее поздравление S&M Electric">
       <div className="new-year-ticker__track">
