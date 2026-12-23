@@ -160,12 +160,13 @@ function NewYearTicker() {
 
   return (
     <div className="new-year-ticker" role="region" aria-label="Новогоднее поздравление S&M Electric">
-      <span className="new-year-ticker__wire" aria-hidden="true" />
-      <div className="new-year-ticker__content">
-        <span className="new-year-ticker__spark" aria-hidden="true">✳</span>
-        <span className="new-year-ticker__message">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ И РОЖДЕСТВОМ</span>
+      <span className="new-year-ticker__snow" aria-hidden="true" />
+      <span className="new-year-ticker__beam new-year-ticker__beam--one" aria-hidden="true" />
+      <span className="new-year-ticker__beam new-year-ticker__beam--two" aria-hidden="true" />
+      <div className="new-year-ticker__inner">
+        <span className="new-year-ticker__greeting">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ</span>
+        <span className="new-year-ticker__second">И РОЖДЕСТВОМ</span>
         <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
-        <span className="new-year-ticker__spark new-year-ticker__spark--last" aria-hidden="true">✳</span>
       </div>
     </div>
   );
