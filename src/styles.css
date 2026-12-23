@@ -836,3 +836,60 @@
 .dark main > section.holiday-greeting p {
   text-wrap: pretty;
 }
+
+
+/* Compact New Year ticker: sits directly under the sticky navigation. */
+.new-year-ticker {
+  position: relative;
+  z-index: 40;
+  overflow: hidden;
+  width: 100%;
+  border-bottom: 1px solid oklch(0.86 0.185 95 / .32);
+  background:
+    linear-gradient(90deg, oklch(0.19 0.012 90), oklch(0.145 0.006 265) 28%, oklch(0.19 0.012 90) 72%, oklch(0.145 0.006 265));
+  color: oklch(0.86 0.185 95);
+}
+.new-year-ticker::before,
+.new-year-ticker::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: 2.5rem;
+  content: "";
+  pointer-events: none;
+}
+.new-year-ticker::before {
+  left: 0;
+  background: linear-gradient(90deg, oklch(0.16 0.008 265), transparent);
+}
+.new-year-ticker::after {
+  right: 0;
+  background: linear-gradient(270deg, oklch(0.16 0.008 265), transparent);
+}
+.new-year-ticker__track {
+  display: flex;
+  width: max-content;
+  min-height: 34px;
+  align-items: center;
+  animation: sm-new-year-marquee 34s linear infinite;
+}
+.new-year-ticker__track span {
+  flex: 0 0 auto;
+  padding: 0 2.5rem;
+  font: 700 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .19em;
+  white-space: nowrap;
+}
+@keyframes sm-new-year-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (max-width: 640px) {
+  .new-year-ticker__track { min-height: 30px; animation-duration: 27s; }
+  .new-year-ticker__track span { padding-inline: 1.5rem; font-size: 9px; letter-spacing: .14em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-year-ticker__track { animation: none; }
+  .new-year-ticker__track span[aria-hidden="true"] { display: none; }
+}

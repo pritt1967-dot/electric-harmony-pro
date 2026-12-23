@@ -34,6 +34,7 @@ export function Header() {
   }, []);
 
   return (
+    <>
     <header
       className={`sticky top-0 z-50 border-b bg-ink/90 text-ink-foreground backdrop-blur-md transition-colors ${
         scrolled ? "border-ink-border" : "border-transparent"
@@ -142,6 +143,29 @@ export function Header() {
         </div>
       )}
     </header>
+      <NewYearTicker />
+    </>
+  );
+}
+
+function NewYearTicker() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const now = new Date();
+    setVisible(now >= new Date("2026-12-24T00:00:00") && now < new Date("2027-01-14T00:00:00"));
+  }, []);
+
+  if (!visible) return null;
+
+  const message = "С НОВЫМ 2027 ГОДОМ · ТЕПЛА И УЮТА В КАЖДОМ ДОМЕ · СВЕТА, НАДЁЖНОСТИ И БЕЗОПАСНОСТИ · S&M ELECTRIC";
+  return (
+    <div className="new-year-ticker" role="region" aria-label="Новогоднее поздравление S&M Electric">
+      <div className="new-year-ticker__track">
+        <span>{message}</span>
+        <span aria-hidden="true">{message}</span>
+      </div>
+    </div>
   );
 }
 
