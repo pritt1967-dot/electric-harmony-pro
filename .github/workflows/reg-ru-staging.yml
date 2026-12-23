@@ -115,7 +115,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           port="${SSH_PORT:-22}"
-          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
+          scp -i "$HOME/.ssh/reg_ru_deploy" -P "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" sm-electric-node-production.tar.gz sm-electric-node-production.tar.gz.sha256 .env.portfolio.production "$SSH_USER@$SSH_HOST:$STAGING_DIR/"
           ssh -i "$HOME/.ssh/reg_ru_deploy" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" "$SSH_USER@$SSH_HOST" bash -s -- "$STAGING_DIR" <<'REMOTE'
           set -euo pipefail
           staging_dir="$1"
@@ -130,7 +130,9 @@ jobs:
           "$node_bin" --check "$app_dir/server/index.mjs"
           if ss -ltn | grep -q ':10001 '; then echo "Staging port 10001 is occupied; refusing to interrupt any process."; exit 1; fi
           log_file="/tmp/sm-electric-staging-smoke.log"
-          NITRO_HOST=127.0.0.1 NITRO_PORT=10001 "$node_bin" "$app_dir/server/index.mjs" >"$log_file" 2>&1 &
+          sed '/^PORTFOLIO_SUPABASE_SERVER_KEY_VAR=/d' "$staging_dir/.env.portfolio.production" > "$app_dir/.env.portfolio.staging"
+          test -s "$app_dir/.env.portfolio.staging"
+          NITRO_HOST=127.0.0.1 NITRO_PORT=10001 "$node_bin" --env-file="$app_dir/.env.portfolio.staging" "$app_dir/server/index.mjs" >"$log_file" 2>&1 &
           app_pid=$!
           cleanup() { kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true; }
           trap cleanup EXIT
