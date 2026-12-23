@@ -158,12 +158,14 @@ function NewYearTicker() {
 
   if (!visible) return null;
 
-  const message = "С НАСТУПАЮЩИМ НОВЫМ ГОДОМ И РОЖДЕСТВОМ · S&M ELECTRIC";
   return (
     <div className="new-year-ticker" role="region" aria-label="Новогоднее поздравление S&M Electric">
-      <div className="new-year-ticker__track">
-        <span>{message}</span>
-        <span aria-hidden="true">{message}</span>
+      <span className="new-year-ticker__wire" aria-hidden="true" />
+      <div className="new-year-ticker__content">
+        <span className="new-year-ticker__spark" aria-hidden="true">✳</span>
+        <span className="new-year-ticker__message">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ И РОЖДЕСТВОМ</span>
+        <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
+        <span className="new-year-ticker__spark new-year-ticker__spark--last" aria-hidden="true">✳</span>
       </div>
     </div>
   );
