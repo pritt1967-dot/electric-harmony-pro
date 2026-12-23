@@ -817,3 +817,22 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Holiday greeting: preserve the approved seasonal banner within the redesign. */
+.dark main > section.holiday-greeting {
+  padding-block: 0 !important;
+  color: #fff;
+  background: linear-gradient(115deg, #17191c 0%, #202329 52%, #17191c 100%) !important;
+  border-top: 1px solid oklch(0.86 0.185 95 / .2);
+  border-bottom: 1px solid oklch(0.86 0.185 95 / .2);
+}
+.dark main > section.holiday-greeting h2 {
+  max-width: 100%;
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
+}
+.dark main > section.holiday-greeting p {
+  text-wrap: pretty;
+}
