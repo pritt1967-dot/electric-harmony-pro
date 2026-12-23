@@ -50,8 +50,11 @@ jobs:
         with:
           node-version: 24.21.0
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: bun install --frozen-lockfile
 
       - name: Build standalone Node server
         run: env -u LOVABLE_SANDBOX -u DEV_SERVER__PROJECT_PATH NITRO_PRESET=node-server npm run build
