@@ -523,3 +523,297 @@
     padding: 1rem;
   }
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   S&M ELECTRIC · INDUSTRIAL SIGNATURE / FULL PUBLIC REDESIGN
+   Presentation-only layer. No data, routing, forms or admin logic.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --sm-yellow: oklch(0.86 0.185 95);
+  --sm-carbon: oklch(0.145 0.006 265);
+  --sm-panel: oklch(0.205 0.007 265);
+  --sm-line: oklch(1 0 0 / .12);
+}
+.dark {
+  scroll-behavior: smooth;
+  --radius: .45rem;
+}
+.dark body {
+  background: var(--sm-carbon);
+}
+.dark main > section {
+  position: relative;
+}
+.dark main > section:not(#top):not(#contacts) {
+  padding-top: clamp(4.5rem, 8vw, 7.5rem);
+  padding-bottom: clamp(4.5rem, 8vw, 7.5rem);
+}
+.dark main > section[id] {
+  scroll-margin-top: 5.5rem;
+}
+.dark main > section:nth-of-type(even):not(#top):not(#contacts) {
+  background-color: oklch(0.17 0.006 265);
+}
+.dark main > section:nth-of-type(odd):not(#top):not(#contacts) {
+  background-color: oklch(0.145 0.006 265);
+}
+.dark main > section > div[class*="max-w-7xl"] {
+  position: relative;
+}
+.dark main h2 {
+  max-width: 17ch;
+  font-size: clamp(2rem, 4.5vw, 3.65rem);
+  line-height: .99;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.dark main h3 {
+  letter-spacing: -.025em;
+}
+.dark main p {
+  text-wrap: pretty;
+}
+.dark main section[id] > div[class*="max-w-7xl"] > :first-child {
+  position: relative;
+}
+.dark main section[id] > div[class*="max-w-7xl"] > :first-child > p:first-child,
+.dark main section[id] > div[class*="max-w-7xl"] > div:first-child > p:first-child {
+  letter-spacing: .22em;
+}
+.dark .card-ink,
+.dark .card-premium {
+  border-radius: .45rem;
+  border-color: var(--sm-line);
+  background: linear-gradient(145deg, oklch(0.225 0.007 265), oklch(0.185 0.006 265));
+  box-shadow: 0 18px 48px -36px oklch(0 0 0 / .95);
+}
+.dark .card-ink:hover,
+.dark .card-premium:hover {
+  border-color: color-mix(in oklab, var(--sm-yellow) 68%, transparent);
+  transform: translateY(-3px);
+}
+.dark #top {
+  min-height: min(760px, calc(100svh - 5rem));
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 82% 18%, oklch(0.86 0.185 95 / .12), transparent 34%),
+    linear-gradient(120deg, oklch(0.13 0.006 265), oklch(0.19 0.008 265) 62%, oklch(0.145 0.006 265)) !important;
+  border-bottom: 1px solid var(--sm-line);
+}
+.dark #top > div[class*="max-w-7xl"] {
+  width: 100%;
+  padding-top: clamp(4rem, 8vw, 7rem);
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+.dark #top h1 {
+  max-width: 10ch;
+  font-size: clamp(3rem, 7vw, 5.6rem);
+  line-height: .91;
+  letter-spacing: -.065em;
+}
+.dark #top figure {
+  border-radius: .5rem;
+  border: 1px solid oklch(1 0 0 / .18);
+  box-shadow: 0 34px 90px -44px oklch(0 0 0 / .95);
+}
+.dark #top figure img {
+  filter: saturate(.82) contrast(1.04);
+}
+.dark #top figure::after {
+  content: "ENGINEERED / INSTALLED / VERIFIED";
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: .55rem .7rem;
+  border: 1px solid oklch(1 0 0 / .22);
+  background: oklch(0.13 0.006 265 / .78);
+  color: var(--sm-yellow);
+  font: 600 9px/1 ui-monospace, monospace;
+  letter-spacing: .16em;
+}
+.dark #top + div {
+  background: oklch(0.19 0.007 265);
+  border-bottom: 1px solid var(--sm-line);
+}
+.dark #top + div > div {
+  gap: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.dark #top + div .card-premium {
+  min-height: 132px;
+  padding: 1.65rem 1.8rem;
+  border: 0;
+  border-right: 1px solid var(--sm-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dark #top + div .card-premium:last-child {
+  border-right: 0;
+}
+.dark #services {
+  background:
+    radial-gradient(ellipse at 95% 0%, oklch(0.86 0.185 95 / .08), transparent 34%),
+    oklch(0.145 0.006 265) !important;
+}
+.dark #services .card-ink {
+  min-height: 260px;
+  padding: 1.7rem;
+  border-radius: .45rem;
+  background: linear-gradient(150deg, oklch(0.22 0.007 265), oklch(0.17 0.006 265));
+}
+.dark #services .card-ink h3 {
+  font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+}
+.dark #services .card-ink > div:first-child span:first-child {
+  border-radius: .35rem;
+  border: 1px solid oklch(0.86 0.185 95 / .28);
+  background: oklch(0.86 0.185 95 / .08);
+}
+.dark #works {
+  background: oklch(0.18 0.007 265) !important;
+  border-top: 1px solid var(--sm-line);
+  border-bottom: 1px solid var(--sm-line);
+}
+.dark #works figure button {
+  border-radius: .4rem;
+  border-color: var(--sm-line);
+  box-shadow: 0 28px 70px -44px oklch(0 0 0 / .95);
+}
+.dark #works figure img {
+  filter: saturate(.84) contrast(1.03);
+}
+.dark #works article dl > div {
+  border-radius: .35rem;
+  border-color: var(--sm-line);
+  background: oklch(0.205 0.007 265 / .72);
+}
+.dark #works article > div > button {
+  border-radius: .3rem;
+}
+.dark #about {
+  background:
+    linear-gradient(110deg, oklch(0.145 0.006 265), oklch(0.19 0.007 265)) !important;
+}
+.dark #about img {
+  filter: saturate(.82) contrast(1.04);
+}
+.dark #about > div > div:first-child {
+  position: relative;
+}
+.dark #about > div > div:first-child::after {
+  content: "S&M / FIELD WORK";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  padding: .8rem 1rem;
+  background: var(--sm-yellow);
+  color: oklch(0.16 0.006 265);
+  font: 700 10px/1 ui-monospace, monospace;
+  letter-spacing: .15em;
+}
+.dark #contacts {
+  background:
+    radial-gradient(ellipse at 8% 100%, oklch(0.86 0.185 95 / .09), transparent 35%),
+    oklch(0.125 0.006 265) !important;
+  border-top: 1px solid var(--sm-line);
+}
+.dark #contacts form,
+.dark #contacts form input,
+.dark #contacts form select,
+.dark #contacts form textarea {
+  border-radius: .35rem;
+}
+.dark #contacts form {
+  box-shadow: 0 28px 80px -48px oklch(0 0 0 / .95);
+}
+.dark #contacts form button[type="submit"] {
+  border-radius: .3rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.dark header {
+  border-bottom-color: var(--sm-line);
+  background: oklch(0.13 0.006 265 / .94);
+}
+.dark header a[href="/#contacts"] {
+  border-radius: .3rem;
+}
+.dark footer {
+  border-top: 1px solid var(--sm-line);
+  background: oklch(0.105 0.005 265);
+}
+.dark .bg-card {
+  background: linear-gradient(145deg, oklch(0.225 0.007 265), oklch(0.185 0.006 265));
+}
+.dark .border-border {
+  border-color: var(--sm-line);
+}
+.dark .bg-secondary\/60,
+.dark .bg-secondary\/40 {
+  background-color: oklch(0.18 0.007 265);
+}
+.dark button,
+.dark a {
+  -webkit-tap-highlight-color: transparent;
+}
+.dark a:focus-visible,
+.dark button:focus-visible,
+.dark input:focus-visible,
+.dark select:focus-visible,
+.dark textarea:focus-visible {
+  outline: 2px solid var(--sm-yellow);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .dark #top {
+    min-height: auto;
+  }
+  .dark #top > div[class*="max-w-7xl"] {
+    gap: 2.5rem;
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+  }
+  .dark #top h1 {
+    font-size: clamp(2.75rem, 13vw, 4.1rem);
+  }
+  .dark #top figure img {
+    aspect-ratio: 5 / 4;
+  }
+  .dark #top + div > div {
+    padding-top: .75rem;
+    padding-bottom: .75rem;
+  }
+  .dark #top + div .card-premium {
+    min-height: 0;
+    padding: 1rem .75rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--sm-line);
+  }
+  .dark #top + div .card-premium:last-child {
+    border-bottom: 0;
+  }
+  .dark #services .card-ink {
+    min-height: 0;
+    padding: 1.25rem;
+  }
+  .dark #works .grid,
+  .dark #about .grid {
+    min-width: 0;
+  }
+  .dark #contacts {
+    padding-bottom: 5.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark *,
+  .dark *::before,
+  .dark *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
