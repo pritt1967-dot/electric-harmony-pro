@@ -95,12 +95,12 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
       </section>
 
       {/* Блок доверия */}
-      <div className="border-b border-border bg-background">
+      <div className="border-b border-ink-border bg-ink text-ink-foreground">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:py-12">
           {FACTS.map((f, i) => (
             <Reveal key={f.value} delay={i * 70}>
-              <div className="card-premium h-full p-6">
-                <p className="text-[clamp(1.4rem,3vw,2rem)] font-extrabold leading-none tracking-[-0.035em]">
+              <div className="card-ink h-full p-6">
+                <p className="text-[clamp(1.4rem,3vw,2rem)] font-extrabold leading-none tracking-[-0.035em] text-ink-foreground">
                   {f.value}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

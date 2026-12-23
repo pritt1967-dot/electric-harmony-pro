@@ -16,7 +16,7 @@ export function Advantages() {
 
         <div className="mt-12 grid gap-5 lg:grid-cols-3 lg:gap-6">
           <Reveal as="article">
-            <div className="card-premium h-full overflow-hidden">
+            <div className="card-ink h-full overflow-hidden">
               <img
                 src={workWiring}
                 alt="Аккуратный монтаж электропроводки с ровной раскладкой трасс"
@@ -24,8 +24,8 @@ export function Advantages() {
                 className="aspect-[4/3] w-full object-cover"
               />
               <div className="p-6 sm:p-7">
-                <h3 className="text-lg font-bold tracking-tight">Аккуратный монтаж</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <h3 className="text-lg font-bold tracking-tight text-ink-foreground">Аккуратный монтаж</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Ровные трассы, продуманная раскладка кабеля и чистая работа на
                   объекте — это видно на реальных фотографиях наших работ.
                 </p>
@@ -34,8 +34,8 @@ export function Advantages() {
           </Reveal>
 
           <Reveal as="article" delay={80}>
-            <div className="card-premium h-full overflow-hidden">
-              <div className="grid aspect-[4/3] w-full place-items-center bg-secondary/70 p-6">
+            <div className="card-ink h-full overflow-hidden">
+              <div className="grid aspect-[4/3] w-full place-items-center bg-ink-elevated p-6">
                 <div className="w-full max-w-xs space-y-2.5">
                   {[
                     ["Прокладка кабеля", "от 30 ₽/м"],
@@ -44,20 +44,20 @@ export function Advantages() {
                   ].map(([a, b]) => (
                     <div
                       key={a}
-                      className="flex items-baseline justify-between gap-3 border-b border-border pb-2 text-sm"
+                      className="flex items-baseline justify-between gap-3 border-b border-ink-border pb-2 text-sm"
                     >
-                      <span className="text-muted-foreground">{a}</span>
+                      <span className="text-ink-muted">{a}</span>
                       <span className="font-bold">{b}</span>
                     </div>
                   ))}
-                  <p className="pt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  <p className="pt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
                     Пример строк сметы
                   </p>
                 </div>
               </div>
               <div className="p-6 sm:p-7">
-                <h3 className="text-lg font-bold tracking-tight">Понятная смета</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <h3 className="text-lg font-bold tracking-tight text-ink-foreground">Понятная смета</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Расчёт формируется из действующего прайс-листа по позициям, с
                   единицами измерения и итоговой суммой. Отправляем PDF.
                 </p>
@@ -66,7 +66,7 @@ export function Advantages() {
           </Reveal>
 
           <Reveal as="article" delay={160}>
-            <div className="card-premium h-full overflow-hidden">
+            <div className="card-ink h-full overflow-hidden">
               <img
                 src={workPanel}
                 alt="Профессиональная сборка электрощита с маркировкой линий"
@@ -74,10 +74,10 @@ export function Advantages() {
                 className="aspect-[4/3] w-full object-cover"
               />
               <div className="p-6 sm:p-7">
-                <h3 className="text-lg font-bold tracking-tight">
+                <h3 className="text-lg font-bold tracking-tight text-ink-foreground">
                   Профессиональная сборка щитов
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                   Щиты для квартир, домов и коммерческих объектов: понятная
                   структура, маркировка линий, аккуратное расключение.
                 </p>
