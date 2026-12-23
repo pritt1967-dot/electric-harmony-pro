@@ -48,7 +48,7 @@ function WorksIndex() {
   const { data: works } = useSuspenseQuery(worksQuery);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div className="dark min-h-screen overflow-x-hidden bg-background text-foreground">
       <Header />
       <Breadcrumbs items={[
         { label: "Главная", href: "/" },
