@@ -17,7 +17,7 @@ export function HolidayGreeting() {
   return (
     <section
       aria-labelledby="holiday-greeting-title"
-      className="relative isolate overflow-hidden border-y border-brand/20 bg-[linear-gradient(115deg,#17191c_0%,#202329_52%,#17191c_100%)] text-white"
+      className="holiday-greeting relative isolate overflow-hidden border-y border-brand/20 bg-[linear-gradient(115deg,#17191c_0%,#202329_52%,#17191c_100%)] text-white"
     >
       <div
         aria-hidden="true"
