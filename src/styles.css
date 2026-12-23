@@ -237,6 +237,21 @@
   }
 }
 
+/* Public dark surfaces: enforce contrast even when a light card utility is reused. */
+.dark .card-premium {
+  color: var(--ink-foreground);
+  border-color: var(--ink-border);
+  background-color: var(--ink-elevated);
+}
+
+.dark .card-premium h1,
+.dark .card-premium h2,
+.dark .card-premium h3,
+.dark .card-premium h4,
+.dark .card-premium strong {
+  color: var(--ink-foreground);
+}
+
 /* Премиальная карточка на графитовом фоне */
 @utility card-ink {
   border-radius: var(--radius-2xl);
