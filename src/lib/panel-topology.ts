@@ -302,7 +302,14 @@ export function validatePanelTopology(
     }
   }
 
-  // PE не подключается к клеммам УЗО, даже если эта ветвь не выбрана конкретной линией.\n  for (const edge of topology.connections.filter((item) => item.conductor === "PE")) {\n    for (const id of [edge.from, edge.to]) {\n      if (nodeById.get(id)?.kind === "rcd") addError("PE через УЗО", `PE подключён к узлу УЗО ${nodeById.get(id)?.mark ?? id}; защитный проводник должен обходить УЗО.`);\n    }\n  }\n\n  // PEN не должен проходить через УЗО, автомат или иной коммутационный узел.
+  // PE не подключается к клеммам УЗО, даже если эта ветвь не выбрана конкретной линией.
+  for (const edge of topology.connections.filter((item) => item.conductor === "PE")) {
+    for (const id of [edge.from, edge.to]) {
+      if (nodeById.get(id)?.kind === "rcd") addError("PE через УЗО", `PE подключён к узлу УЗО ${nodeById.get(id)?.mark ?? id}; защитный проводник должен обходить УЗО.`);
+    }
+  }
+
+  // PEN не должен проходить через УЗО, автомат или иной коммутационный узел.
   for (const edge of topology.connections.filter((item) => item.conductor === "PEN")) {
     for (const id of [edge.from, edge.to]) {
       const kind = nodeById.get(id)?.kind;
