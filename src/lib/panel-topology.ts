@@ -30,7 +30,7 @@ export type PanelTopologyNode = {
   /** Роль отдельной клеммы нагрузки. */
   terminal?: "phase" | "neutral" | "protective";
   /** Полюсность УЗО/дифзащиты, если узел — RCD. */
-  poles?: 2 | 4;
+  poles?: 1 | 2 | 3 | 4;
 };
 
 export type PanelTopologyConnection = {
@@ -58,6 +58,8 @@ export type PanelTopology = {
   version: 1;
   system: PanelTopologySystem;
   sourceNodeId: string;
+  /** Вводной автомат QF1; фазные цепи должны проходить через него. */
+  mainBreakerNodeId?: string | null;
   /** Обязательно для TN-C-S; точка единственного разделения PEN. */
   penSplitNodeId?: string | null;
   peBusNodeId: string;
@@ -94,6 +96,7 @@ function parseTopology(value: unknown): PanelTopology | null {
   if (!Array.isArray(nodes) || !Array.isArray(connections) || !Array.isArray(circuits) || !Array.isArray(value["nBusNodeIds"])) return null;
   if (nodes.length > 500 || connections.length > 2000 || circuits.length > 300) return null;
   if (typeof value["sourceNodeId"] !== "string" || typeof value["peBusNodeId"] !== "string") return null;
+  if (value["mainBreakerNodeId"] != null && typeof value["mainBreakerNodeId"] !== "string") return null;
   if (!value["nBusNodeIds"].every((id) => typeof id === "string")) return null;
   if (value["penSplitNodeId"] != null && typeof value["penSplitNodeId"] !== "string") return null;
   if (!nodes.every((node) =>
@@ -103,7 +106,7 @@ function parseTopology(value: unknown): PanelTopology | null {
     kinds.includes(String(node["kind"])) &&
     (node["mark"] == null || typeof node["mark"] === "string") &&
     (node["terminal"] == null || ["phase", "neutral", "protective"].includes(String(node["terminal"]))) &&
-    (node["poles"] == null || node["poles"] === 2 || node["poles"] === 4)
+    (node["poles"] == null || [1, 2, 3, 4].includes(Number(node["poles"])))
   )) return null;
   if (!connections.every((edge) =>
     isObject(edge) &&
@@ -287,8 +290,10 @@ export function validatePanelTopology(
   }
 
   const source = nodeById.get(topology.sourceNodeId);
+  const mainBreaker = topology.mainBreakerNodeId ? nodeById.get(topology.mainBreakerNodeId) : undefined;
   const peBus = nodeById.get(topology.peBusNodeId);
   if (!source || source.kind !== "source") addMissing("Ввод", "Не определён узел источника питания.", "Узел источника питания");
+  if (!mainBreaker || mainBreaker.kind !== "breaker") addMissing("Вводной автомат QF1", "Не задан узел вводного автомата; фазные цепи не могут быть подтверждены.", "Вводной автомат QF1 в структурной схеме");
   if (!peBus || peBus.kind !== "pe-bus") addMissing("PE-шина", "Не определена отдельная PE-шина.", "PE-шина и её узел");
 
   if (topology.system === "TN-S" && source && peBus && !pathExists(topology.connections, source.id, peBus.id, "PE")) {
@@ -371,10 +376,10 @@ export function validatePanelTopology(
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
     const rcdNodes = circuit.rcdMarks.map((mark) => nodeMarks.get(`rcd:${mark}`));
     const phasePath = circuit.phase
-      ? pathExistsInOrder(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, rcdNodes.flatMap((node) => node ? [node.id] : []), [breaker?.id ?? ""])
+      ? pathExistsInOrder(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [mainBreaker?.id ?? "", ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [breaker?.id ?? ""])
       : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", rcdNodes.flatMap((node) => node ? [node.id] : []), [circuit.neutralBusId]);
+    const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [...(mainBreaker && (mainBreaker.poles === 2 || mainBreaker.poles === 4) ? [mainBreaker.id] : []), ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [circuit.neutralBusId]);
     const protectivePath = pathExistsAvoiding(
       topology.connections,
       circuit.protectiveBusId,
@@ -462,13 +467,17 @@ export function validatePanelTopology(
  */
 export function createPanelTopologyDraft(
   design: {
-    lines?: Array<{ mark: string; name?: string; phase?: string; rcd?: string }>;
+    summary?: { main_breaker?: string };
+    lines?: Array<{ mark: string; name?: string; phase?: string; rcd?: string; poles?: number }>;
     rcd_groups?: Array<{ mark: string; lines?: string[]; rating?: string }>;
   },
   system: PanelTopologySystem,
 ): PanelTopology {
+  const mainBreakerText = design.summary?.main_breaker ?? "";
+  const mainPolesMatch = mainBreakerText.match(/\\b([1-4])\\s*[PР]\\b/i);
   const nodes: PanelTopologyNode[] = [
     { id: "SRC", kind: "source", label: "Ввод питания" },
+    { id: "MAIN-QF1", kind: "breaker", label: `Вводной автомат QF1 ${mainBreakerText}`.trim(), mark: "QF1", ...(mainPolesMatch ? { poles: Number(mainPolesMatch[1]) as 1 | 2 | 3 | 4 } : {}) },
     { id: "PE0", kind: "pe-bus", label: "Главная PE-шина" },
   ];
   if (system === "TN-C-S") {
@@ -502,7 +511,7 @@ export function createPanelTopologyDraft(
       { id: phaseTerminalId, kind: "terminal", label: `Фаза нагрузки ${line.mark}`, terminal: "phase" },
       { id: neutralTerminalId, kind: "terminal", label: `N нагрузки ${line.mark}`, terminal: "neutral" },
       { id: protectiveTerminalId, kind: "terminal", label: `PE нагрузки ${line.mark}`, terminal: "protective" },
-      { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark },
+      { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark, ...(line.poles >= 1 && line.poles <= 4 ? { poles: line.poles as 1 | 2 | 3 | 4 } : {}) },
     );
     const lineGroups = groups.filter((item) => (item.lines ?? []).includes(line.mark));
     const rcdMarks = lineGroups.map((group) => group.mark);
@@ -524,6 +533,7 @@ export function createPanelTopologyDraft(
     version: 1,
     system,
     sourceNodeId: "SRC",
+    mainBreakerNodeId: "MAIN-QF1",
     ...(system === "TN-C-S" ? { penSplitNodeId: "PEN-SPLIT" } : {}),
     peBusNodeId: "PE0",
     nBusNodeIds,
