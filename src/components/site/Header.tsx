@@ -169,19 +169,24 @@ function NewYearTicker() {
           <span className="new-year-ticker__second">И РОЖДЕСТВОМ</span>
           <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
         </div>
-        <svg className="new-year-ticker__goat" viewBox="0 0 96 76" role="img" aria-label="Золотой новогодний силуэт козы">
+        <svg className="new-year-ticker__goat" viewBox="0 0 128 92" role="img" aria-label="Золотой силуэт козы">
           <defs>
             <linearGradient id="sm-goat-gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#fff2b0" />
-              <stop offset=".52" stopColor="#e9bd48" />
+              <stop offset="0" stopColor="#fff4c4" />
+              <stop offset=".48" stopColor="#edc653" />
               <stop offset="1" stopColor="#a97819" />
             </linearGradient>
           </defs>
-          <path d="M34 22 C27 12 27 5 31 2 C39 8 41 14 41 21 M59 21 C64 10 72 6 77 8 C75 17 70 23 64 27" fill="none" stroke="url(#sm-goat-gold)" strokeWidth="3" strokeLinecap="round" />
-          <path d="M27 27 L18 17 L20 35 C13 40 11 49 15 57 C20 67 34 70 49 66 C59 64 66 57 67 47 L76 39 L70 28 L59 25 C49 19 36 20 27 27Z" fill="#d9aa39" fillOpacity=".13" stroke="url(#sm-goat-gold)" strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M24 31 C31 26 39 25 48 28 C54 30 58 36 58 43 C58 52 50 59 39 59 C29 59 22 53 22 44 C22 39 23 35 24 31Z" fill="none" stroke="url(#sm-goat-gold)" strokeWidth="1.8" />
-          <path d="M31 39 L33 40 M49 39 L51 40 M39 49 Q43 52 47 48 M17 58 L12 68 M29 63 L27 72 M55 61 L58 70 M64 54 L70 62" fill="none" stroke="#f4d36d" strokeWidth="2" strokeLinecap="round" />
-          <path d="M76 17 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z M84 45 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5Z" fill="#fff0b0" opacity=".9" />
+          <g fill="none" stroke="url(#sm-goat-gold)" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M47 29 C38 18 38 8 43 4 C52 12 55 20 55 29 M68 27 C72 14 82 7 88 10 C86 20 80 28 72 33" strokeWidth="3.2"/>
+            <path d="M30 37 C39 27 57 25 73 31 C84 35 91 45 90 56 C89 66 81 72 68 74 L43 74 C31 71 23 62 23 51 C23 45 25 40 30 37Z" strokeWidth="2.8"/>
+            <path d="M82 42 C91 39 100 42 106 48 L116 51 L105 57 C102 66 95 70 86 68" strokeWidth="2.6"/>
+            <path d="M35 72 L32 87 M49 74 L48 88 M75 72 L79 87 M86 67 L94 82" strokeWidth="2.8"/>
+            <path d="M31 42 C37 37 45 35 53 36 M102 50 L105 51 M96 56 L98 57" strokeWidth="1.8"/>
+            <path d="M78 68 C76 76 72 80 68 82" strokeWidth="2.2"/>
+          </g>
+          <path d="M112 23 l2.5 5 5 2.5 -5 2.5 -2.5 5 -2.5 -5 -5 -2.5 5 -2.5Z" fill="#fff0b0"/>
+          <circle cx="18" cy="24" r="2" fill="#fff0b0" opacity=".8"/>
         </svg>
       </div>
     </div>
