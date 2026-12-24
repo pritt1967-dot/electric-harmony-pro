@@ -27,6 +27,8 @@ jobs:
         run: bun x tsx --test src/lib/telegram.test.ts
       - name: Run panel validator tests
         run: bun x tsx --test src/lib/panel-validator/index.test.ts
+      - name: Run production launcher integration test (Linux)
+        run: bun x tsx --test src/lib/portfolio-start-script.test.ts
       - name: Verify production build
         run: bun run build
         env:
