@@ -454,3 +454,9 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
     assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Система TN-C"));
   });
+
+
+  it("does not claim to validate a 3P line with the single-phase topology model", () => {
+    const result = validatePanelTopology(validTopology(), [{ mark: "QF2", poles: 3 }]);
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Линия QF2: многофазная цепь"));
+  });
