@@ -315,13 +315,15 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
 
   it("creates a node-only draft and never invents electrical connections", () => {
     const draft = createPanelTopologyDraft({
-      lines: [{ mark: "QF2", name: "Розетки", phase: "L1" }],
+      lines: [{ mark: "QF2", name: "Розетки", phase: "L1" }, { mark: "QF3", name: "Освещение", phase: "L2" }],
       rcd_groups: [{ mark: "QD1", lines: ["QF2"], rating: "40А 2P" }],
     }, "TN-C-S");
     assert.equal(draft.system, "TN-C-S");
     assert.equal(draft.connections.length, 0);
     assert.ok(draft.nodes.some((node) => node.kind === "pen-split"));
     assert.equal(draft.circuits[0]?.rcdMarks[0], "QD1");
+    assert.ok(draft.nBusNodeIds.includes("N0"));
+    assert.equal(draft.circuits.find((circuit) => circuit.lineMark === "QF3")?.neutralBusId, "N0");
   });
 });
 
