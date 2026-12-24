@@ -156,37 +156,44 @@ function pathExists(
   return null;
 }
 
-function pathExistsThrough(
+function pathExistsInOrder(
   connections: PanelTopologyConnection[],
   start: string,
   end: string,
   conductor: PanelConductor,
+  orderedRequired: string[],
   required: string[],
 ): string[] | null {
   if (!start || !end) return null;
+  const sequence = orderedRequired.filter(Boolean);
   const requiredIds = [...new Set(required.filter(Boolean))];
-  const initialMask = requiredIds.reduce((mask, id, index) => mask | (id === start ? 1 << index : 0), 0);
   const targetMask = (1 << requiredIds.length) - 1;
-  const queue: { id: string; path: string[]; mask: number }[] = [{ id: start, path: [start], mask: initialMask }];
-  const visited = new Set([`${start}:${initialMask}`]);
+  const initialMask = requiredIds.reduce((mask, id, index) => mask | (id === start ? 1 << index : 0), 0);
+  const initialSequenceIndex = sequence[0] === start ? 1 : 0;
+  const queue: { id: string; path: string[]; mask: number; sequenceIndex: number }[] = [
+    { id: start, path: [start], mask: initialMask, sequenceIndex: initialSequenceIndex },
+  ];
+  const visited = new Set([`${start}:${initialMask}:${initialSequenceIndex}`]);
   const next = new Map<string, string[]>();
   for (const edge of connections) {
     if (edge.conductor === conductor) next.set(edge.from, [...(next.get(edge.from) ?? []), edge.to]);
   }
   while (queue.length) {
     const current = queue.shift()!;
-    if (current.id === end && current.mask === targetMask) return current.path;
+    if (current.id === end && current.mask === targetMask && current.sequenceIndex === sequence.length) return current.path;
     for (const target of next.get(current.id) ?? []) {
-      const index = requiredIds.indexOf(target);
-      const mask = index >= 0 ? current.mask | (1 << index) : current.mask;
-      const key = `${target}:${mask}`;
+      const maskIndex = requiredIds.indexOf(target);
+      const mask = maskIndex >= 0 ? current.mask | (1 << maskIndex) : current.mask;
+      const sequenceIndex = sequence[current.sequenceIndex] === target ? current.sequenceIndex + 1 : current.sequenceIndex;
+      const key = `${target}:${mask}:${sequenceIndex}`;
       if (visited.has(key)) continue;
       visited.add(key);
-      queue.push({ id: target, path: [...current.path, target], mask });
+      queue.push({ id: target, path: [...current.path, target], mask, sequenceIndex });
     }
   }
   return null;
 }
+
 
 function pathExistsAvoiding(
   connections: PanelTopologyConnection[],
@@ -364,10 +371,10 @@ export function validatePanelTopology(
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
     const rcdNodes = circuit.rcdMarks.map((mark) => nodeMarks.get(`rcd:${mark}`));
     const phasePath = circuit.phase
-      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", ...rcdNodes.flatMap((node) => node ? [node.id] : [])])
+      ? pathExistsInOrder(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, rcdNodes.flatMap((node) => node ? [node.id] : []), [breaker?.id ?? ""])
       : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [...rcdNodes.flatMap((node) => node ? [node.id] : []), circuit.neutralBusId]);
+    const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", rcdNodes.flatMap((node) => node ? [node.id] : []), [circuit.neutralBusId]);
     const protectivePath = pathExistsAvoiding(
       topology.connections,
       circuit.protectiveBusId,
