@@ -273,7 +273,7 @@ describe("Panel structural topology edge cases", () => {
 
 it("detects a parallel phase path that bypasses the assigned breaker", () => {
     const topology = validTopology();
-    topology.connections.push({ id: "l-bypass", from: "source", to: "breaker", conductor: "L1" });
+    topology.connections.push({ id: "l-bypass", from: "source", to: "load-l", conductor: "L1" });
     const result = validatePanelTopology(topology, ["QF2"]);
     assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход автомата"));
   });
