@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/browser-client";
 import { designPanel, renderPanelImage } from "@/lib/panel.functions";
+import { validatePanelProject } from "@/lib/panel-validator.functions";
 import { DEFAULT_PANEL_INPUT, railTotal } from "@/lib/panel";
 import { shadowCheckDesign } from "@/lib/shields/shadow-check";
 import { PanelSpecVisual } from "@/components/admin/PanelSpecVisual";
@@ -108,6 +109,7 @@ export function PanelDesigner({
   const navigate = useNavigate();
   const run = useServerFn(designPanel);
   const renderImg = useServerFn(renderPanelImage);
+  const runValidation = useServerFn(validatePanelProject);
 
   const [input, setInput] = useState<PanelInput>(DEFAULT_PANEL_INPUT);
   const [design, setDesign] = useState<PanelDesign | null>(null);
@@ -119,11 +121,20 @@ export function PanelDesigner({
   const [showSvg, setShowSvg] = useState(false);
   const [cost, setCost] = useState<{ total: number; missing: number } | null>(null);
   const [costBusy, setCostBusy] = useState(false);
+  const [validation, setValidation] = useState<{ status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; summary: string; checks: { title: string; status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; detail: string }[]; missing_data: string[]; suggestions: string[] } | null>(null);
+  const [validationBusy, setValidationBusy] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const validationRequestRef = useRef(0);
+  const sessionLoadRequestRef = useRef(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const shouldRevealResultRef = useRef(false);
 
-  const set = <K extends keyof PanelInput>(key: K, value: PanelInput[K]) =>
+  const set = <K extends keyof PanelInput>(key: K, value: PanelInput[K]) => {
+    validationRequestRef.current += 1;
+    setValidation(null);
+    setValidationBusy(false);
     setInput((p) => ({ ...p, [key]: value }));
+  };
 
   // ---- сессии проектировщика ----
   type Session = {
@@ -211,21 +222,39 @@ export function PanelDesigner({
 
   async function openSession(id: string) {
     if (!id) return;
-    const { data, error } = await supabase
-      .from("panel_designs")
-      .select("id, title, input, design, image")
-      .eq("id", id)
-      .maybeSingle();
-    if (error || !data) {
-      toast.error("Не удалось открыть сессию");
-      return;
+    const loadRequestId = ++sessionLoadRequestRef.current;
+    validationRequestRef.current += 1;
+    setValidation(null);
+    setValidationBusy(false);
+    setSessionLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("panel_designs")
+        .select("id, title, input, design, image")
+        .eq("id", id)
+        .maybeSingle();
+      if (loadRequestId !== sessionLoadRequestRef.current) return;
+      if (error || !data) {
+        toast.error("Не удалось открыть сессию");
+        return;
+      }
+
+      // Инвалидируем и те проверки, которые могли стартовать уже во время
+      // загрузки, пока в state ещё находился предыдущий проект.
+      validationRequestRef.current += 1;
+      setValidation(null);
+      setValidationBusy(false);
+      setSessionId(data.id);
+      setTitle(data.title);
+      setInput({ ...DEFAULT_PANEL_INPUT, ...((data.input ?? {}) as PanelInput) });
+      setDesign((data.design as PanelDesign | null) ?? null);
+      setImage(data.image ?? "");
+      toast.success("Сессия загружена");
+    } finally {
+      if (loadRequestId === sessionLoadRequestRef.current) {
+        setSessionLoading(false);
+      }
     }
-    setSessionId(data.id);
-    setTitle(data.title);
-    setInput({ ...DEFAULT_PANEL_INPUT, ...((data.input ?? {}) as PanelInput) });
-    setDesign((data.design as PanelDesign | null) ?? null);
-    setImage(data.image ?? "");
-    toast.success("Сессия загружена");
   }
 
   useEffect(() => {
@@ -273,12 +302,17 @@ export function PanelDesigner({
   }
 
   function newSession() {
+    sessionLoadRequestRef.current += 1;
+    setSessionLoading(false);
+    validationRequestRef.current += 1;
+    setValidationBusy(false);
     setSessionId("");
     setTitle("");
     setInput(DEFAULT_PANEL_INPUT);
     setDesign(null);
     setImage("");
     setAiError("");
+    setValidation(null);
   }
 
   async function pasteLines() {
@@ -313,6 +347,8 @@ export function PanelDesigner({
 
 
   async function handleDesign() {
+    validationRequestRef.current += 1;
+    setValidationBusy(false);
     if (!input.lines_text.trim()) {
       toast.error("Добавьте список линий");
       return;
@@ -323,6 +359,7 @@ export function PanelDesigner({
     setDesign(null);
     setImage("");
     setCost(null);
+    setValidation(null);
     try {
       const res = await run({ data: input });
       if (!res || typeof res !== "object") {
@@ -341,12 +378,34 @@ export function PanelDesigner({
         return;
       }
       setDesign(res.design);
+      setValidation(null);
       toast.success("Щит спроектирован");
     } catch (e) {
       shouldRevealResultRef.current = false;
       toast.error(e instanceof Error ? e.message : "Ошибка расчёта");
     }
     setBusy(false);
+  }
+
+  async function handleValidation() {
+    if (!design || sessionLoading || busy) return;
+    const requestId = ++validationRequestRef.current;
+    const inputSnapshot = input;
+    const designSnapshot = design;
+    setValidationBusy(true);
+    setValidation(null);
+    try {
+      const result = await runValidation({ data: { input: inputSnapshot, design: designSnapshot } });
+      if (requestId !== validationRequestRef.current) return;
+      setValidation(result);
+      toast.success("Инженерная проверка завершена");
+    } catch (e) {
+      if (requestId === validationRequestRef.current) {
+        toast.error(e instanceof Error ? e.message : "Не удалось выполнить инженерную проверку");
+      }
+    } finally {
+      if (requestId === validationRequestRef.current) setValidationBusy(false);
+    }
   }
 
   async function handleImage() {
@@ -609,7 +668,7 @@ export function PanelDesigner({
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Button onClick={handleDesign} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}Спроектировать щит</Button>
-          {design && <><Button variant="outline" onClick={() => { setShowSvg((v) => !v); if (!showSvg) requestAnimationFrame(() => document.getElementById("panel-svg")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{showSvg ? "Скрыть однолинейную схему" : "Показать однолинейную схему"}</Button><Button variant="outline" onClick={() => document.getElementById("panel-spec")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Спецификация</Button><Button variant="outline" onClick={() => document.getElementById("panel-rails")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Раскладка по DIN-рейкам</Button><Button variant="outline" onClick={calcCost} disabled={costBusy}>{costBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Рассчитать стоимость</Button><Button variant="secondary" onClick={() => revealResult()}><Download className="mr-2 h-4 w-4" /> К результату</Button><Button variant="outline" onClick={handlePdf} disabled={exporting}><FileDown className="mr-2 h-4 w-4" /> PDF-отчёт</Button><Button variant="outline" onClick={downloadSvg}><Download className="mr-2 h-4 w-4" /> Схема SVG</Button><Button variant="outline" onClick={handleImage} disabled={imgBusy}>{imgBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}Визуализация щита</Button><Button variant="secondary" onClick={toEstimate} disabled={exporting}><ClipboardList className="mr-2 h-4 w-4" /> Перенести в смету</Button></>}
+          {design && <><Button variant="outline" onClick={handleValidation} disabled={validationBusy || sessionLoading || busy}>{validationBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <AlertTriangle className="mr-2 h-4 w-4" />}Проверить проект</Button><Button variant="outline" onClick={() => { setShowSvg((v) => !v); if (!showSvg) requestAnimationFrame(() => document.getElementById("panel-svg")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{showSvg ? "Скрыть однолинейную схему" : "Показать однолинейную схему"}</Button><Button variant="outline" onClick={() => document.getElementById("panel-spec")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Спецификация</Button><Button variant="outline" onClick={() => document.getElementById("panel-rails")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Раскладка по DIN-рейкам</Button><Button variant="outline" onClick={calcCost} disabled={costBusy}>{costBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Рассчитать стоимость</Button><Button variant="secondary" onClick={() => revealResult()}><Download className="mr-2 h-4 w-4" /> К результату</Button><Button variant="outline" onClick={handlePdf} disabled={exporting}><FileDown className="mr-2 h-4 w-4" /> PDF-отчёт</Button><Button variant="outline" onClick={downloadSvg}><Download className="mr-2 h-4 w-4" /> Схема SVG</Button><Button variant="outline" onClick={handleImage} disabled={imgBusy}>{imgBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}Визуализация щита</Button><Button variant="secondary" onClick={toEstimate} disabled={exporting}><ClipboardList className="mr-2 h-4 w-4" /> Перенести в смету</Button></>}
         </div>
         {aiError && (
           <div role="alert" className="mt-4 flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm">
@@ -625,6 +684,14 @@ export function PanelDesigner({
       {busy && <div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Идёт расчёт нагрузок, подбор защиты и компоновка — обычно 20–40 секунд…</div>}
 
       {design && <div ref={resultRef} data-panel-result className="space-y-6 scroll-mt-4">
+        {validation && <section className="rounded-xl border bg-card p-4 sm:p-6" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Инженерная проверка (детерминированные правила)</h3><span className={`rounded-full px-3 py-1 text-xs font-semibold ${validation.status === "ERROR" ? "bg-destructive/10 text-destructive" : validation.status === "WARNING" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : validation.status === "OK" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{validation.status}</span></div>
+          <p className="mt-2 text-sm text-muted-foreground">{validation.summary}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Проверка только читает проект и не меняет аппараты, номиналы, схему или сохранённые данные. INSUFFICIENT_DATA означает, что соответствие не подтверждено.</p>
+          <ul className="mt-4 space-y-2">{validation.checks.map((check, i) => <li key={`${check.title}-${i}`} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{check.title}</span><span className="text-xs text-muted-foreground">{check.status}</span></div><p className="mt-1 text-muted-foreground">{check.detail}</p></li>)}</ul>
+          {!!validation.missing_data.length && <div className="mt-4"><h4 className="text-sm font-semibold">Недостающие исходные данные</h4><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{validation.missing_data.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul></div>}
+          {!!validation.suggestions.length && <div className="mt-4"><h4 className="text-sm font-semibold">Рекомендации валидатора</h4><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{validation.suggestions.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul></div>}
+        </section>}
         <section className="rounded-xl border bg-card p-4 sm:p-6"><h3 className="font-semibold">Итог</h3><dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[["Питание", s?.supply],["Заземление", s?.grounding],["Расчётная мощность", `${s?.calculated_power_kw ?? 0} кВт`],["Вводной автомат", s?.main_breaker],["Занято модулей", String(s?.used_modules ?? 0)],["Резерв", `${s?.reserve_modules ?? 0} мод.`],["Корпус", `${s?.enclosure ?? ""} (${s?.enclosure_modules ?? 0} мод.)`],["IP", s?.ip]].map(([k,v]) => <div key={k as string} className="rounded-lg bg-muted/50 p-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-sm font-medium">{v || "—"}</dd></div>)}</dl></section>
         <section className="rounded-xl border bg-card p-4 sm:p-6"><h3 className="font-semibold">Распределение по фазам</h3><div className="mt-3 grid gap-3 sm:grid-cols-3">{(design.phase_load ?? []).map((p) => <div key={p.phase} className="rounded-lg border p-3"><div className="text-sm font-semibold text-primary">{p.phase}</div><div className="text-sm">{p.kw} кВт · {p.current_a} А</div><div className="mt-1 text-xs text-muted-foreground">{(p.lines ?? []).join(", ")}</div></div>)}</div>{!!(design.protection_chain ?? []).length && <ol className="mt-4 space-y-1 text-sm">{design.protection_chain.map((step,i)=><li key={i} className="text-muted-foreground">{i+1}. {step}</li>)}</ol>}</section>
         <section className="rounded-xl border bg-card p-4 sm:p-6"><h3 className="font-semibold">Групповые линии</h3><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-sm"><thead className="text-left text-xs text-muted-foreground"><tr>{["Марк.","Линия","кВт","А","Автомат","P","Фаза","УЗО","Кабель","Мод."].map(h=><th key={h} className="px-2 py-2 font-medium">{h}</th>)}</tr></thead><tbody>{(design.lines ?? []).map(l=><tr key={l.mark} className="border-t"><td className="px-2 py-2 font-medium text-primary">{l.mark}</td><td className="px-2 py-2">{l.name}</td><td className="px-2 py-2">{l.power_kw}</td><td className="px-2 py-2">{l.current_a}</td><td className="px-2 py-2">{l.breaker}</td><td className="px-2 py-2">{l.poles}</td><td className="px-2 py-2">{l.phase}</td><td className="px-2 py-2">{l.rcd}</td><td className="px-2 py-2">{l.cable}</td><td className="px-2 py-2">{l.modules}</td></tr>)}</tbody></table></div></section>

@@ -29,6 +29,16 @@ const numOrNull = (v: unknown): number | null => {
   const n = Number(String(v).replace(",", "."));
   return Number.isFinite(n) && n > 0 ? n : null;
 };
+const boolOrNull = (v: unknown): boolean | null => {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v === 1 ? true : v === 0 ? false : null;
+  if (typeof v === "string") {
+    const normalized = v.trim().toLowerCase();
+    if (["true", "1", "yes", "да", "есть", "предусмотрена"].includes(normalized)) return true;
+    if (["false", "0", "no", "нет", "отсутствует", "не предусмотрена"].includes(normalized)) return false;
+  }
+  return null;
+};
 const ratingOf = (t: string): number | null => {
   const m = t.match(/(\d{1,3})\s*(?:А|A)(?![\p{L}\d])/iu) ?? t.match(/\b[BCDСс]\s?(\d{1,3})\b/);
   return m ? Number(m[1]) : null;
@@ -135,7 +145,7 @@ export function normalize(raw: unknown): VProject {
     railsModules,
     specModules,
     nBuses: arr(buses["n"]).map(str).filter(Boolean),
-    peBusPresent: peRaw == null ? null : Boolean(peRaw),
+    peBusPresent: boolOrNull(peRaw),
   };
 }
 
