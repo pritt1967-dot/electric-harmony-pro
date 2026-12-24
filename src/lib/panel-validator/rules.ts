@@ -258,33 +258,55 @@ function ruleRcdConflicts(p: VProject): VRuleResult {
 // 7. N-шины и принадлежность линий
 function ruleNBuses(p: VProject): VRuleResult {
   const t = "N-шины и принадлежность линий";
-  if (!p.nBuses.length && !p.lines.some((l) => l.nBus) && !p.rcds.some((r) => r.nBus))
-    return {
-      checks: [
-        nodata(
-          t,
-          "Нет данных о N-шинах и подключении нулевых проводников линий — нельзя проверить, что N линий под УЗО не объединены с общей N.",
-        ),
-      ],
-      missing: ["Состав N-шин и привязка N линий к шинам"],
-    };
-  const out: string[] = [];
-  for (const r of p.rcds)
-    for (const m of r.lines) {
-      const l = p.lines.find((x) => x.mark === m);
-      if (!l) continue;
-      if (!l.nBus) out.push(`линия ${m}: N-шина не указана`);
-      else if (r.nBus && l.nBus !== r.nBus) out.push(`линия ${m} на N-шине ${l.nBus}, а УЗО ${r.mark} — ${r.nBus}`);
+  const missing = new Set<string>();
+  const conflicts: string[] = [];
+
+  if (!p.nBuses.length) missing.add("Перечень отдельных N-шин");
+  if (!p.rcds.length) missing.add("Состав групп УЗО и перечень защищаемых линий");
+
+  for (const r of p.rcds) {
+    if (!r.lines.length) missing.add(`Группа ${r.mark || "УЗО"}: перечень защищаемых линий`);
+    if (!r.nBus) missing.add(`Группа ${r.mark || "УЗО"}: обозначение собственной N-шины`);
+    for (const mark of r.lines) {
+      const line = p.lines.find((item) => item.mark === mark);
+      if (!line) {
+        conflicts.push(`группа ${r.mark || "УЗО"} содержит неизвестную линию ${mark}`);
+        continue;
+      }
+      if (!line.nBus) {
+        missing.add(`Линия ${mark}: обозначение N-шины`);
+        continue;
+      }
+      if (r.nBus && line.nBus !== r.nBus) {
+        conflicts.push(`линия ${mark} подключена к N-шине ${line.nBus}, а группа ${r.mark || "УЗО"} — к ${r.nBus}`);
+      }
     }
-  return { checks: [out.length ? err(t, out.join("; ") + ".") : ok(t, "Привязка согласована.")] };
+  }
+
+  if (conflicts.length) return { checks: [err(t, conflicts.join("; ") + ".")] };
+  if (missing.size) {
+    return {
+      checks: [nodata(t, "Список N-шин и текстовая принадлежность линий не подтверждают фактическую схему соединений. Не хватает: " + [...missing].join("; ") + ".")],
+      missing: [...missing],
+    };
+  }
+  return {
+    checks: [nodata(t, "Текстовые обозначения согласованы, но электрическая топология N-проводников и отсутствие объединения нейтралей после разных УЗО не подтверждены схемой соединений.")],
+    missing: ["Структурная схема N-проводников от каждого УЗО до соответствующих групповых линий с проверкой отсутствия общих/перекрёстных соединений"],
+  };
 }
 
 // 8. PE-шина
 function rulePe(p: VProject): VRuleResult {
   const t = "PE-шина";
+  if (p.peBusPresent === false)
+    return { checks: [err(t, "В данных проекта указано отсутствие PE-шины.")], missing: ["Предусмотреть PE-шину согласно выбранной системе электроснабжения и проекту"] };
   if (p.peBusPresent == null)
-    return { checks: [nodata(t, "Наличие PE-шины не указано.")], missing: ["PE-шина"] };
-  return { checks: [p.peBusPresent ? ok(t, "PE-шина предусмотрена.") : err(t, "PE-шина отсутствует.")] };
+    return { checks: [nodata(t, "Наличие PE-шины не указано.")], missing: ["Наличие и конструкция PE-шины"] };
+  return {
+    checks: [nodata(t, "Наличие PE-шины указано, но это не подтверждает её соединение с защитными проводниками, главной заземляющей шиной и непрерывность PE-цепи.")],
+    missing: ["Структурная схема PE-проводников и подтверждение непрерывности защитной цепи"],
+  };
 }
 
 // 9. PEN / PE / N — само слово «TN-C-S» не принимается как доказательство

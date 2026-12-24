@@ -57,6 +57,40 @@ describe("Panel validator: read-only integration contract", () => {
     assert.equal(normalized.peBusPresent, false);
   });
 
+  it("does not mark PE topology OK from a boolean presence flag", () => {
+    const result = validatePanel({ design: { summary: { grounding: "TN-S" }, buses: { pe: true, n: ["N1"] }, lines: [], rcd_groups: [], rails: [], spec: [] } });
+    const check = result.checks.find(item => item.title === "PE-шина");
+    assert.equal(check?.status, "INSUFFICIENT_DATA");
+  });
+
+  it("does not mark N connections OK from a bus list without per-group mapping", () => {
+    const result = validatePanel({
+      design: {
+        summary: { grounding: "TN-S" },
+        buses: { pe: true, n: ["N1", "N2"] },
+        lines: [{ mark: "QF2", name: "Розетки", current_a: 10, breaker: "C16 1P", phase: "L1", cable: "ВВГнг-LS 3×2.5", modules: 1 }],
+        rcd_groups: [{ mark: "QD1", rating: "40А", type: "A", leakage: "30 мА", lines: ["QF2"] }],
+        rails: [], spec: [],
+      },
+    });
+    const check = result.checks.find(item => item.title === "N-шины и принадлежность линий");
+    assert.equal(check?.status, "INSUFFICIENT_DATA");
+  });
+
+  it("detects conflicting N bus assignments as ERROR", () => {
+    const result = validatePanel({
+      design: {
+        summary: { grounding: "TN-S" },
+        buses: { pe: true, n: ["N1", "N2"] },
+        lines: [{ mark: "QF2", name: "Розетки", current_a: 10, breaker: "C16 1P", phase: "L1", cable: "ВВГнг-LS 3×2.5", modules: 1, n_bus: "N2" }],
+        rcd_groups: [{ mark: "QD1", rating: "40А", type: "A", leakage: "30 мА", lines: ["QF2"], n_bus: "N1" }],
+        rails: [], spec: [],
+      },
+    });
+    const check = result.checks.find(item => item.title === "N-шины и принадлежность линий");
+    assert.equal(check?.status, "ERROR");
+  });
+
   it("returns structured checks and does not mutate the supplied project", () => {
     const payload = { input: { phases: "1" }, design: { summary: {}, lines: [], rcd_groups: [], rails: [], spec: [] } };
     const before = structuredClone(payload);
