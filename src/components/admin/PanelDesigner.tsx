@@ -123,7 +123,9 @@ export function PanelDesigner({
   const [costBusy, setCostBusy] = useState(false);
   const [validation, setValidation] = useState<{ status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; summary: string; checks: { title: string; status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; detail: string }[]; missing_data: string[]; suggestions: string[] } | null>(null);
   const [validationBusy, setValidationBusy] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(false);
   const validationRequestRef = useRef(0);
+  const sessionLoadRequestRef = useRef(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const shouldRevealResultRef = useRef(false);
 
@@ -220,24 +222,39 @@ export function PanelDesigner({
 
   async function openSession(id: string) {
     if (!id) return;
+    const loadRequestId = ++sessionLoadRequestRef.current;
     validationRequestRef.current += 1;
     setValidation(null);
     setValidationBusy(false);
-    const { data, error } = await supabase
-      .from("panel_designs")
-      .select("id, title, input, design, image")
-      .eq("id", id)
-      .maybeSingle();
-    if (error || !data) {
-      toast.error("Не удалось открыть сессию");
-      return;
+    setSessionLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("panel_designs")
+        .select("id, title, input, design, image")
+        .eq("id", id)
+        .maybeSingle();
+      if (loadRequestId !== sessionLoadRequestRef.current) return;
+      if (error || !data) {
+        toast.error("Не удалось открыть сессию");
+        return;
+      }
+
+      // Инвалидируем и те проверки, которые могли стартовать уже во время
+      // загрузки, пока в state ещё находился предыдущий проект.
+      validationRequestRef.current += 1;
+      setValidation(null);
+      setValidationBusy(false);
+      setSessionId(data.id);
+      setTitle(data.title);
+      setInput({ ...DEFAULT_PANEL_INPUT, ...((data.input ?? {}) as PanelInput) });
+      setDesign((data.design as PanelDesign | null) ?? null);
+      setImage(data.image ?? "");
+      toast.success("Сессия загружена");
+    } finally {
+      if (loadRequestId === sessionLoadRequestRef.current) {
+        setSessionLoading(false);
+      }
     }
-    setSessionId(data.id);
-    setTitle(data.title);
-    setInput({ ...DEFAULT_PANEL_INPUT, ...((data.input ?? {}) as PanelInput) });
-    setDesign((data.design as PanelDesign | null) ?? null);
-    setImage(data.image ?? "");
-    toast.success("Сессия загружена");
   }
 
   useEffect(() => {
@@ -285,6 +302,8 @@ export function PanelDesigner({
   }
 
   function newSession() {
+    sessionLoadRequestRef.current += 1;
+    setSessionLoading(false);
     validationRequestRef.current += 1;
     setValidationBusy(false);
     setSessionId("");
@@ -369,7 +388,7 @@ export function PanelDesigner({
   }
 
   async function handleValidation() {
-    if (!design) return;
+    if (!design || sessionLoading || busy) return;
     const requestId = ++validationRequestRef.current;
     const inputSnapshot = input;
     const designSnapshot = design;
@@ -649,7 +668,7 @@ export function PanelDesigner({
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Button onClick={handleDesign} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}Спроектировать щит</Button>
-          {design && <><Button variant="outline" onClick={handleValidation} disabled={validationBusy}>{validationBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <AlertTriangle className="mr-2 h-4 w-4" />}Проверить проект</Button><Button variant="outline" onClick={() => { setShowSvg((v) => !v); if (!showSvg) requestAnimationFrame(() => document.getElementById("panel-svg")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{showSvg ? "Скрыть однолинейную схему" : "Показать однолинейную схему"}</Button><Button variant="outline" onClick={() => document.getElementById("panel-spec")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Спецификация</Button><Button variant="outline" onClick={() => document.getElementById("panel-rails")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Раскладка по DIN-рейкам</Button><Button variant="outline" onClick={calcCost} disabled={costBusy}>{costBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Рассчитать стоимость</Button><Button variant="secondary" onClick={() => revealResult()}><Download className="mr-2 h-4 w-4" /> К результату</Button><Button variant="outline" onClick={handlePdf} disabled={exporting}><FileDown className="mr-2 h-4 w-4" /> PDF-отчёт</Button><Button variant="outline" onClick={downloadSvg}><Download className="mr-2 h-4 w-4" /> Схема SVG</Button><Button variant="outline" onClick={handleImage} disabled={imgBusy}>{imgBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}Визуализация щита</Button><Button variant="secondary" onClick={toEstimate} disabled={exporting}><ClipboardList className="mr-2 h-4 w-4" /> Перенести в смету</Button></>}
+          {design && <><Button variant="outline" onClick={handleValidation} disabled={validationBusy || sessionLoading || busy}>{validationBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <AlertTriangle className="mr-2 h-4 w-4" />}Проверить проект</Button><Button variant="outline" onClick={() => { setShowSvg((v) => !v); if (!showSvg) requestAnimationFrame(() => document.getElementById("panel-svg")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>{showSvg ? "Скрыть однолинейную схему" : "Показать однолинейную схему"}</Button><Button variant="outline" onClick={() => document.getElementById("panel-spec")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Спецификация</Button><Button variant="outline" onClick={() => document.getElementById("panel-rails")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Раскладка по DIN-рейкам</Button><Button variant="outline" onClick={calcCost} disabled={costBusy}>{costBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Рассчитать стоимость</Button><Button variant="secondary" onClick={() => revealResult()}><Download className="mr-2 h-4 w-4" /> К результату</Button><Button variant="outline" onClick={handlePdf} disabled={exporting}><FileDown className="mr-2 h-4 w-4" /> PDF-отчёт</Button><Button variant="outline" onClick={downloadSvg}><Download className="mr-2 h-4 w-4" /> Схема SVG</Button><Button variant="outline" onClick={handleImage} disabled={imgBusy}>{imgBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}Визуализация щита</Button><Button variant="secondary" onClick={toEstimate} disabled={exporting}><ClipboardList className="mr-2 h-4 w-4" /> Перенести в смету</Button></>}
         </div>
         {aiError && (
           <div role="alert" className="mt-4 flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm">
