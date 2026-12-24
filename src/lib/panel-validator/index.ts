@@ -175,8 +175,10 @@ export function validatePanel(raw: unknown): ValidationResult {
   const expectedLines = Array.isArray(design["lines"])
     ? design["lines"].flatMap((line) => {
         if (!line || typeof line !== "object") return [];
-        const mark = (line as Record<string, unknown>)["mark"];
-        return typeof mark === "string" && mark.trim() ? [mark.trim()] : [];
+        const row = line as Record<string, unknown>;
+        const mark = row["mark"];
+        const poles = typeof row["poles"] === "number" ? row["poles"] : undefined;
+        return typeof mark === "string" && mark.trim() ? [{ mark: mark.trim(), ...(poles != null ? { poles } : {}) }] : [];
       })
     : [];
   const selectedInput = root["input"] && typeof root["input"] === "object" ? root["input"] as Record<string, unknown> : {};
