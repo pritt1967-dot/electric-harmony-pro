@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { RULES, type VCheck, type VProject, type VStatus } from "./rules";
+import { validatePanelTopology } from "../panel-topology";
 
 export type { VCheck, VStatus } from "./rules";
 
@@ -167,6 +168,20 @@ export function validatePanel(raw: unknown): ValidationResult {
       checks.push({ title: `Правило ${rule.name}`, status: "INSUFFICIENT_DATA", detail: "Не удалось выполнить проверку." });
     }
   }
+  const root = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  const design = root["design"] && typeof root["design"] === "object"
+    ? root["design"] as Record<string, unknown>
+    : root;
+  const expectedLines = Array.isArray(design["lines"])
+    ? design["lines"].flatMap((line) => {
+        if (!line || typeof line !== "object") return [];
+        const mark = (line as Record<string, unknown>)["mark"];
+        return typeof mark === "string" && mark.trim() ? [mark.trim()] : [];
+      })
+    : [];
+  const topology = validatePanelTopology(design["topology"] ?? root["topology"], expectedLines);
+  checks.push(...topology.checks);
+  topology.missing.forEach((item) => missing.add(item));
   const count = (s: VStatus) => checks.filter((c) => c.status === s).length;
   const status = checks.reduce<VStatus>((a, c) => (RANK[c.status] > RANK[a] ? c.status : a), "OK");
   if (missing.size) suggestions.add("Дополните недостающие данные — проверки с INSUFFICIENT_DATA будут выполнены повторно.");
