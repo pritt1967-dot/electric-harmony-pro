@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Menu, X, Phone, ArrowRight } from "lucide-react";
 
 import { LOGO_URL } from "@/lib/logo";
-import winterGoat from "@/assets/winter-goat-premium.svg.asset.json";
+import winterGoatUrl from "@/assets/winter-goat-premium.svg?url";
 import { CONTACTS } from "./contacts";
 
 const NAV = [
@@ -172,7 +172,7 @@ function NewYearTicker() {
         </div>
         <img
           className="new-year-ticker__goat"
-          src={winterGoat.url}
+          src={winterGoatUrl}
           width={640}
           height={640}
           alt="Золотая эмблема козы в круглой рамке"
