@@ -294,6 +294,7 @@ export function validatePanelTopology(
   const peBus = nodeById.get(topology.peBusNodeId);
   if (!source || source.kind !== "source") addMissing("Ввод", "Не определён узел источника питания.", "Узел источника питания");
   if (!mainBreaker || mainBreaker.kind !== "breaker") addMissing("Вводной автомат QF1", "Не задан узел вводного автомата; фазные цепи не могут быть подтверждены.", "Вводной автомат QF1 в структурной схеме");
+  else if (mainBreaker.poles == null) addMissing("Вводной автомат QF1: полюсность", "Не указана полюсность вводного автомата; нельзя определить, коммутируется ли N.", "Полюсность вводного автомата QF1");
   if (!peBus || peBus.kind !== "pe-bus") addMissing("PE-шина", "Не определена отдельная PE-шина.", "PE-шина и её узел");
 
   if (topology.system === "TN-S" && source && peBus && !pathExists(topology.connections, source.id, peBus.id, "PE")) {
@@ -474,7 +475,7 @@ export function createPanelTopologyDraft(
   system: PanelTopologySystem,
 ): PanelTopology {
   const mainBreakerText = design.summary?.main_breaker ?? "";
-  const mainPolesMatch = mainBreakerText.match(/\\b([1-4])\\s*[PР]\\b/i);
+  const mainPolesMatch = mainBreakerText.match(/\b([1-4])\s*[PР]\b/i);
   const nodes: PanelTopologyNode[] = [
     { id: "SRC", kind: "source", label: "Ввод питания" },
     { id: "MAIN-QF1", kind: "breaker", label: `Вводной автомат QF1 ${mainBreakerText}`.trim(), mark: "QF1", ...(mainPolesMatch ? { poles: Number(mainPolesMatch[1]) as 1 | 2 | 3 | 4 } : {}) },
@@ -511,7 +512,7 @@ export function createPanelTopologyDraft(
       { id: phaseTerminalId, kind: "terminal", label: `Фаза нагрузки ${line.mark}`, terminal: "phase" },
       { id: neutralTerminalId, kind: "terminal", label: `N нагрузки ${line.mark}`, terminal: "neutral" },
       { id: protectiveTerminalId, kind: "terminal", label: `PE нагрузки ${line.mark}`, terminal: "protective" },
-      { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark, ...(line.poles >= 1 && line.poles <= 4 ? { poles: line.poles as 1 | 2 | 3 | 4 } : {}) },
+      { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark, ...(line.poles != null && line.poles >= 1 && line.poles <= 4 ? { poles: line.poles as 1 | 2 | 3 | 4 } : {}) },
     );
     const lineGroups = groups.filter((item) => (item.lines ?? []).includes(line.mark));
     const rcdMarks = lineGroups.map((group) => group.mark);
