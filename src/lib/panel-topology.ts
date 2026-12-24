@@ -231,7 +231,7 @@ function pathExistsAvoiding(
 /** Проверяет фактические связи. Отсутствие модели не трактуется как соответствие. */
 export function validatePanelTopology(
   raw: unknown,
-  expectedLines: string[] = [],
+  expectedLines: (string | { mark: string; poles?: number })[] = [],
   expectedSystem?: string,
 ): TopologyValidation {
   const topology = parseTopology(raw);
@@ -246,6 +246,10 @@ export function validatePanelTopology(
     };
   }
 
+  const expectedLineMarks = expectedLines.map((line) => typeof line === "string" ? line : line.mark);
+  const expectedLinePoles = new Map(
+    expectedLines.flatMap((line) => typeof line === "string" || line.poles == null ? [] : [[line.mark, line.poles] as const]),
+  );
   const issues: TopologyIssue[] = [];
   const expected = text(expectedSystem).toUpperCase().replace(/\s/g, "");
   if (expected && ["TN-C-S", "TN-S", "TN-C", "TT"].includes(expected) && expected !== topology.system) {
@@ -375,6 +379,10 @@ export function validatePanelTopology(
     if (seenLines.has(circuit.lineMark)) addError("Групповые цепи", `Для линии ${circuit.lineMark} задано более одной структурной цепи.`);
     seenLines.add(circuit.lineMark);
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
+    const expectedPoles = expectedLinePoles.get(circuit.lineMark);
+    if (expectedPoles != null && expectedPoles > 2) {
+      addMissing(`Линия ${circuit.lineMark}: многофазная цепь`, "Версия структурной модели 1 проверяет одну фазную жилу. Для линии с автоматом 3P/4P нужны отдельные пути L1, L2, L3 (и N для 4P); соответствие пока не подтверждается.", `Многофазная топология линии ${circuit.lineMark}`);
+    }
     const rcdNodes = circuit.rcdMarks.map((mark) => nodeMarks.get(`rcd:${mark}`));
     const phasePath = circuit.phase
       ? pathExistsInOrder(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [mainBreaker?.id ?? "", ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [breaker?.id ?? ""])
@@ -473,11 +481,11 @@ export function validatePanelTopology(
     if (owners.size > 1) addError("Изоляция N-шин УЗО", `N-шина ${busId} объединяет выходы независимых УЗО: ${[...owners].join(", ")}.`);
   }
 
-  for (const lineMark of expectedLines) {
+  for (const lineMark of expectedLineMarks) {
     if (!seenLines.has(lineMark)) addMissing(`Линия ${lineMark}: структурная цепь`, "Для линии конструктора не задана структурная электрическая цепь.", `Структурная цепь линии ${lineMark}`);
   }
   for (const lineMark of seenLines) {
-    if (expectedLines.length && !expectedLines.includes(lineMark)) addError("Групповые цепи", `Топология содержит неизвестную линию ${lineMark}, которой нет в проекте.`);
+    if (expectedLineMarks.length && !expectedLineMarks.includes(lineMark)) addError("Групповые цепи", `Топология содержит неизвестную линию ${lineMark}, которой нет в проекте.`);
   }
 
   if (!issues.length) {
