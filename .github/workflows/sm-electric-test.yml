@@ -25,6 +25,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Run Telegram transport tests
         run: bun x tsx --test src/lib/telegram.test.ts
+      - name: Run panel validator tests
+        run: bun x tsx --test src/lib/panel-validator/index.test.ts
       - name: Verify production build
         run: bun run build
         env:
