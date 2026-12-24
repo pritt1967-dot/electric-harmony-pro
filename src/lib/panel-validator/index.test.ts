@@ -326,7 +326,55 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
 });
 
 
-  it("keeps TN-C explicitly unsupported instead of reporting it as compliant", () => {
+
+
+describe("Panel structural topology advanced cases", () => {
+  const validTopology = (): PanelTopology => ({
+    version: 1,
+    system: "TN-C-S",
+    sourceNodeId: "source",
+    mainBreakerNodeId: "main-breaker",
+    penSplitNodeId: "split",
+    peBusNodeId: "pe-bus",
+    nBusNodeIds: ["n-bus"],
+    nodes: [
+      { id: "source", kind: "source", label: "Ввод" },
+      { id: "main-breaker", kind: "breaker", label: "Вводной автомат QF1", mark: "QF1", poles: 3 },
+      { id: "split", kind: "pen-split", label: "Точка разделения PEN" },
+      { id: "pe-bus", kind: "pe-bus", label: "PE" },
+      { id: "n-bus", kind: "n-bus", label: "N после QD1" },
+      { id: "rcd", kind: "rcd", label: "УЗО QD1", mark: "QD1", poles: 2 },
+      { id: "breaker", kind: "breaker", label: "Автомат QF2", mark: "QF2" },
+      { id: "load-l", kind: "terminal", label: "Фаза нагрузки", terminal: "phase" },
+      { id: "load-n", kind: "terminal", label: "Ноль нагрузки", terminal: "neutral" },
+      { id: "load-pe", kind: "terminal", label: "Защитный контакт", terminal: "protective" },
+    ],
+    connections: [
+      { id: "pen-in", from: "source", to: "split", conductor: "PEN" },
+      { id: "l-in", from: "source", to: "main-breaker", conductor: "L1" },
+      { id: "l-main-rcd", from: "main-breaker", to: "rcd", conductor: "L1" },
+      { id: "l-rcd-breaker", from: "rcd", to: "breaker", conductor: "L1" },
+      { id: "l-out", from: "breaker", to: "load-l", conductor: "L1" },
+      { id: "n-in", from: "split", to: "rcd", conductor: "N" },
+      { id: "n-rcd-bus", from: "rcd", to: "n-bus", conductor: "N" },
+      { id: "n-out", from: "n-bus", to: "load-n", conductor: "N" },
+      { id: "pe-split", from: "split", to: "pe-bus", conductor: "PE" },
+      { id: "pe-out", from: "pe-bus", to: "load-pe", conductor: "PE" },
+    ],
+    circuits: [{
+      lineMark: "QF2",
+      phase: "L1",
+      phaseTerminalId: "load-l",
+      neutralTerminalId: "load-n",
+      protectiveTerminalId: "load-pe",
+      breakerMark: "QF2",
+      rcdMarks: ["QD1"],
+      neutralBusId: "n-bus",
+      protectiveBusId: "pe-bus",
+    }],
+  });
+
+it("keeps TN-C explicitly unsupported instead of reporting it as compliant", () => {
     const result = validatePanelTopology({
       version: 1,
       system: "TN-C",
@@ -460,3 +508,4 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     const result = validatePanelTopology(validTopology(), [{ mark: "QF2", poles: 3 }]);
     assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Линия QF2: многофазная цепь"));
   });
+});
