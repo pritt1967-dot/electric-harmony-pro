@@ -100,4 +100,31 @@ describe("Panel validator: read-only integration contract", () => {
     assert.ok(Array.isArray(result.checks));
     assert.ok(typeof result.summary === "string");
   });
+  it("keeps missing N-bus assignments visible alongside a confirmed conflict", () => {
+    const result = validatePanel({
+      design: {
+        summary: { grounding: "TN-S" },
+        buses: { pe: true, n: ["N1", "N2"] },
+        lines: [
+          { mark: "QF1", name: "Розетки", breaker: "C16 1P", n_bus: "N2" },
+          { mark: "QF2", name: "Освещение", breaker: "C10 1P" },
+        ],
+        rcd_groups: [{ mark: "QD1", rating: "40А", type: "A", leakage: "30 мА", lines: ["QF1", "QF2"], n_bus: "N1" }],
+        rails: [], spec: [],
+      },
+    });
+    const check = result.checks.find(item => item.title === "N-шины и принадлежность линий");
+    assert.equal(check?.status, "ERROR");
+    assert.ok(result.missing_data.some(item => item.includes("Линия QF2")));
+  });
+
+  it("does not report a confirmed PE bus absence as missing input data", () => {
+    const result = validatePanel({
+      design: { summary: { grounding: "TN-S" }, buses: { pe: false, n: ["N1"] }, lines: [], rcd_groups: [], rails: [], spec: [] },
+    });
+    const check = result.checks.find(item => item.title === "PE-шина");
+    assert.equal(check?.status, "ERROR");
+    assert.ok(!result.missing_data.some(item => item.includes("PE-шину")));
+  });
+
 });
