@@ -509,3 +509,17 @@ it("keeps TN-C explicitly unsupported instead of reporting it as compliant", () 
     assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Линия QF2: многофазная цепь"));
   });
 });
+
+
+  it("rejects a parallel N path bypassing a 4P main breaker", () => {
+    const topology = validTopology();
+    topology.nodes.find((node) => node.id === "main-breaker")!.poles = 4;
+    topology.connections = topology.connections.filter((edge) => edge.id !== "n-in");
+    topology.connections.push(
+      { id: "n-main-in", from: "split", to: "main-breaker", conductor: "N" },
+      { id: "n-main-out", from: "main-breaker", to: "rcd", conductor: "N" },
+      { id: "n-bypass-main", from: "split", to: "rcd", conductor: "N" },
+    );
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход N вводного автомата"));
+  });
