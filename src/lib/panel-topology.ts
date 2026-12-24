@@ -120,6 +120,68 @@ function pathExists(
   return null;
 }
 
+function pathExistsThrough(
+  connections: PanelTopologyConnection[],
+  start: string,
+  end: string,
+  conductor: PanelConductor,
+  required: string[],
+): string[] | null {
+  if (!start || !end) return null;
+  const requiredIds = [...new Set(required.filter(Boolean))];
+  const initialMask = requiredIds.reduce((mask, id, index) => mask | (id === start ? 1 << index : 0), 0);
+  const targetMask = (1 << requiredIds.length) - 1;
+  const queue: { id: string; path: string[]; mask: number }[] = [{ id: start, path: [start], mask: initialMask }];
+  const visited = new Set([`${start}:${initialMask}`]);
+  const next = new Map<string, string[]>();
+  for (const edge of connections) {
+    if (edge.conductor === conductor) next.set(edge.from, [...(next.get(edge.from) ?? []), edge.to]);
+  }
+  while (queue.length) {
+    const current = queue.shift()!;
+    if (current.id === end && current.mask === targetMask) return current.path;
+    for (const target of next.get(current.id) ?? []) {
+      const index = requiredIds.indexOf(target);
+      const mask = index >= 0 ? current.mask | (1 << index) : current.mask;
+      const key = `${target}:${mask}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      queue.push({ id: target, path: [...current.path, target], mask });
+    }
+  }
+  return null;
+}
+
+function pathExistsAvoiding(
+  connections: PanelTopologyConnection[],
+  start: string,
+  end: string,
+  conductor: PanelConductor,
+  forbidden: Set<string>,
+): string[] | null {
+  if (!start || !end || forbidden.has(start) || forbidden.has(end)) return null;
+  const next = new Map<string, string[]>();
+  for (const edge of connections) {
+    if (edge.conductor === conductor && !forbidden.has(edge.from) && !forbidden.has(edge.to)) {
+      next.set(edge.from, [...(next.get(edge.from) ?? []), edge.to]);
+    }
+  }
+  const queue: string[][] = [[start]];
+  const visited = new Set([start]);
+  while (queue.length) {
+    const path = queue.shift()!;
+    const current = path[path.length - 1]!;
+    for (const target of next.get(current) ?? []) {
+      if (visited.has(target)) continue;
+      const candidate = [...path, target];
+      if (target === end) return candidate;
+      visited.add(target);
+      queue.push(candidate);
+    }
+  }
+  return null;
+}
+
 function pathContains(path: string[] | null, id: string) {
   return !!path && path.includes(id);
 }
@@ -237,10 +299,10 @@ export function validatePanelTopology(
   for (const circuit of topology.circuits) {
     if (seenLines.has(circuit.lineMark)) addError("Групповые цепи", `Для линии ${circuit.lineMark} задано более одной структурной цепи.`);
     seenLines.add(circuit.lineMark);
-    const phasePath = pathExists(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase);
+    const phasePath = circuit.phase\n      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", rcd?.id ?? ""])\n      : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExists(topology.connections, neutralStart, circuit.neutralTerminalId, "N");
-    const protectivePath = pathExists(topology.connections, circuit.protectiveBusId, circuit.protectiveTerminalId, "PE");
+    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [rcd?.id ?? "", circuit.neutralBusId]);
+    const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;\n    const protectivePath = pathExistsAvoiding(topology.connections, circuit.protectiveBusId, circuit.protectiveTerminalId, "PE", new Set(topology.nodes.filter((node) => node.kind === "rcd").map((node) => node.id)));
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
     const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;
 
@@ -249,10 +311,10 @@ export function validatePanelTopology(
     else if (!breaker || !pathContains(phasePath, breaker.id)) addError(`Линия ${circuit.lineMark}: автомат`, `Фазная цепь не проходит через указанный автомат ${circuit.breakerMark}.`);
 
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет непрерывной цепи N от источника/разделения до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
-    else if (!topology.nBusNodeIds.some((id) => pathContains(neutralPath, id))) addError(`Линия ${circuit.lineMark}: N-шина`, "N-цепь не проходит через заявленную N-шину.");
+    else if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");\n    if (circuit.rcdMark && rcd && pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcd.id]))) {\n      addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${circuit.rcdMark}.`);\n    }
 
     if (circuit.protectiveBusId !== topology.peBusNodeId) addError(`Линия ${circuit.lineMark}: PE-шина`, "Линия ссылается не на общую PE-шину проекта.");
-    if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки.", `PE-цепь линии ${circuit.lineMark}`);
+    if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки в обход всех УЗО.", `PE-цепь линии ${circuit.lineMark}`);
     else if (protectivePath.some((id) => nodeById.get(id)?.kind === "rcd")) addError(`Линия ${circuit.lineMark}: PE через УЗО`, "Защитный проводник PE ошибочно проведён через узел УЗО; PE должен обходить УЗО.");
 
     if (circuit.rcdMark) {
