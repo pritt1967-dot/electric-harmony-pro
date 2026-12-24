@@ -87,7 +87,43 @@ function parseTopology(value: unknown): PanelTopology | null {
   const nodes = value["nodes"];
   const connections = value["connections"];
   const circuits = value["circuits"];
-  if (!Array.isArray(nodes) || !Array.isArray(connections) || !Array.isArray(circuits)) return null;
+  const systems = ["TN-C-S", "TN-S", "TN-C", "TT"];
+  const kinds = ["source", "pen-split", "pe-bus", "n-bus", "rcd", "breaker", "terminal", "earth", "bonding", "enclosure"];
+  const conductors = ["L1", "L2", "L3", "PEN", "PE", "N"];
+  if (!systems.includes(String(value["system"]))) return null;
+  if (!Array.isArray(nodes) || !Array.isArray(connections) || !Array.isArray(circuits) || !Array.isArray(value["nBusNodeIds"])) return null;
+  if (nodes.length > 500 || connections.length > 2000 || circuits.length > 300) return null;
+  if (typeof value["sourceNodeId"] !== "string" || typeof value["peBusNodeId"] !== "string") return null;
+  if (!value["nBusNodeIds"].every((id) => typeof id === "string")) return null;
+  if (value["penSplitNodeId"] != null && typeof value["penSplitNodeId"] !== "string") return null;
+  if (!nodes.every((node) =>
+    isObject(node) &&
+    typeof node["id"] === "string" &&
+    typeof node["label"] === "string" &&
+    kinds.includes(String(node["kind"])) &&
+    (node["mark"] == null || typeof node["mark"] === "string") &&
+    (node["terminal"] == null || ["phase", "neutral", "protective"].includes(String(node["terminal"]))) &&
+    (node["poles"] == null || node["poles"] === 2 || node["poles"] === 4)
+  )) return null;
+  if (!connections.every((edge) =>
+    isObject(edge) &&
+    typeof edge["id"] === "string" &&
+    typeof edge["from"] === "string" &&
+    typeof edge["to"] === "string" &&
+    conductors.includes(String(edge["conductor"]))
+  )) return null;
+  if (!circuits.every((circuit) =>
+    isObject(circuit) &&
+    typeof circuit["lineMark"] === "string" &&
+    ["", "L1", "L2", "L3"].includes(String(circuit["phase"])) &&
+    typeof circuit["phaseTerminalId"] === "string" &&
+    typeof circuit["neutralTerminalId"] === "string" &&
+    typeof circuit["protectiveTerminalId"] === "string" &&
+    typeof circuit["breakerMark"] === "string" &&
+    (circuit["rcdMark"] == null || typeof circuit["rcdMark"] === "string") &&
+    typeof circuit["neutralBusId"] === "string" &&
+    typeof circuit["protectiveBusId"] === "string"
+  )) return null;
   return value as unknown as PanelTopology;
 }
 
@@ -278,6 +314,9 @@ export function validatePanelTopology(
         addMissing("N-шины", "Нет подтверждённой N-связи от точки разделения PEN до N-шины.", "Связь PEN-разделения с N-шиной");
       }
     }
+  } else if (topology.system === "TN-C") {
+    if (penSplits.length || topology.penSplitNodeId) addError("Разделение PEN", "Для TN-C точка разделения PEN в этой модели не предусмотрена.");
+    addMissing("Система TN-C", "Модель этапа 1 рассчитана на раздельные N и PE после точки разделения или на TN-S/TT. Непрерывная PEN-цепь до нагрузок TN-C пока не поддерживается.", "Отдельная модель TN-C с PEN до конечных цепей");
   } else {
     if (penSplits.length || topology.penSplitNodeId) addError("Разделение PEN", `Для системы ${topology.system} в модели не должна присутствовать точка разделения PEN.`);
     if (topology.connections.some((edge) => edge.conductor === "PEN")) {
