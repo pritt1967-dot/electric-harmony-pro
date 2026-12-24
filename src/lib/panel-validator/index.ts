@@ -179,7 +179,7 @@ export function validatePanel(raw: unknown): ValidationResult {
         return typeof mark === "string" && mark.trim() ? [mark.trim()] : [];
       })
     : [];
-  const topology = validatePanelTopology(design["topology"] ?? root["topology"], expectedLines);
+  const topology = validatePanelTopology(design["topology"] ?? root["topology"], expectedLines, p.grounding);
   checks.push(...topology.checks);
   topology.missing.forEach((item) => missing.add(item));
   const count = (s: VStatus) => checks.filter((c) => c.status === s).length;
