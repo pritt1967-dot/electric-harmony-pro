@@ -51,7 +51,7 @@ const polesOf = (t: string): number | null => {
 };
 // "QF3 Стиральная машина" → "QF3"; строка без распознаваемой марки остаётся как есть.
 const markOf = (t: string): string => {
-  const m = t.match(/^\s*([A-Za-zА-Яа-я]{1,4}\d+(?:[.\-]\d+)?)(?![\p{L}\d])/u);
+  const m = t.match(/^\s*([A-Za-zА-Яа-я]{1,4}\d+(?:[.-]\d+)?)(?![\p{L}\d])/u);
   return m ? m[1]! : t;
 };
 const isReserveItem = (it: Record<string, unknown>) =>
