@@ -318,3 +318,32 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     assert.equal(draft.circuits[0]?.rcdMark, "QD1");
   });
 });
+
+
+  it("keeps TN-C explicitly unsupported instead of reporting it as compliant", () => {
+    const result = validatePanelTopology({
+      version: 1,
+      system: "TN-C",
+      sourceNodeId: "SRC",
+      peBusNodeId: "PE",
+      nBusNodeIds: [],
+      nodes: [{ id: "SRC", kind: "source", label: "Ввод" }, { id: "PE", kind: "pe-bus", label: "PE" }],
+      connections: [],
+      circuits: [],
+    });
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Система TN-C"));
+  });
+
+  it("rejects malformed graph entries without throwing", () => {
+    const result = validatePanelTopology({
+      version: 1,
+      system: "TN-C-S",
+      sourceNodeId: "SRC",
+      peBusNodeId: "PE",
+      nBusNodeIds: [],
+      nodes: [null],
+      connections: [],
+      circuits: [],
+    });
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA"));
+  });
