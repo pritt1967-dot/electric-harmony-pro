@@ -388,7 +388,13 @@ export function validatePanelTopology(
       ? pathExistsInOrder(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [mainBreaker?.id ?? "", ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [breaker?.id ?? ""])
       : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [...(mainBreaker && (mainBreaker.poles === 2 || mainBreaker.poles === 4) ? [mainBreaker.id] : []), ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [circuit.neutralBusId]);
+    const neutralSequence = [
+      ...(mainBreaker && (mainBreaker.poles === 2 || mainBreaker.poles === 4) ? [mainBreaker.id] : []),
+      ...rcdNodes.flatMap((node) => node ? [node.id] : []),
+      circuit.neutralBusId,
+      ...(breaker && (breaker.poles === 2 || breaker.poles === 4) ? [breaker.id] : []),
+    ];
+    const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", neutralSequence, []);
     const phaseTerminal = nodeById.get(circuit.phaseTerminalId);
     const neutralTerminal = nodeById.get(circuit.neutralTerminalId);
     const protectiveTerminal = nodeById.get(circuit.protectiveTerminalId);
@@ -406,6 +412,16 @@ export function validatePanelTopology(
     if (!circuit.phase) addMissing(`Линия ${circuit.lineMark}: фаза`, "Не назначена фаза линии.", `Фаза линии ${circuit.lineMark}`);
     else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет подтверждённого фазного пути через назначенные аппараты до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
     if (!breaker) addError(`Линия ${circuit.lineMark}: автомат`, `В топологии не найден узел автомата ${circuit.breakerMark}.`);
+    else if (breaker.poles == null) addMissing(`Линия ${circuit.lineMark}: полюсность автомата`, "Не указана полюсность группового автомата; нельзя определить, коммутируется ли N.", `Полюсность автомата ${circuit.breakerMark}`);
+    if (breaker && (breaker.poles === 2 || breaker.poles === 4) &&
+      pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([breaker.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход N группового автомата`, "Существует путь N в обход N-полюса группового автомата 2P/4P.");
+    }
+    if (breaker && (breaker.poles === 1 || breaker.poles === 3) &&
+      pathExists(topology.connections, neutralStart, breaker.id, "N") &&
+      pathExists(topology.connections, breaker.id, circuit.neutralTerminalId, "N")) {
+      addError(`Линия ${circuit.lineMark}: N через групповой автомат`, "N проведён через групповой автомат без N-полюса (1P/3P).");
+    }
     if (mainBreaker && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([mainBreaker.id]))) {
       addError(`Линия ${circuit.lineMark}: обход вводного автомата`, "Существует фазный путь от ввода к нагрузке в обход вводного автомата QF1.");
     }
