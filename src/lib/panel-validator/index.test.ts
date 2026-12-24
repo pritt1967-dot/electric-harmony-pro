@@ -362,8 +362,7 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
       { id: "n-fire", kind: "n-bus", label: "N после QD0" },
     );
     topology.connections = topology.connections.map((edge) => {
-      if (edge.id === "l-in") return { ...edge, to: "rcd-fire" };
-      if (edge.id === "l-rcd-breaker") return { ...edge, from: "rcd", to: "breaker" };
+      if (edge.id === "l-main-rcd") return { ...edge, to: "rcd-fire" };
       if (edge.id === "n-in") return { ...edge, to: "rcd-fire" };
       if (edge.id === "n-rcd-bus") return { ...edge, from: "rcd", to: "n-bus" };
       return edge;
@@ -384,8 +383,6 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
       { id: "rcd-fire", kind: "rcd", label: "Противопожарное УЗО QD0", mark: "QD0", poles: 4 },
     );
     topology.connections = topology.connections.map((edge) => {
-      if (edge.id === "l-in") return { ...edge, to: "rcd" };
-      if (edge.id === "n-in") return { ...edge, to: "rcd" };
       if (edge.id === "l-rcd-breaker" || edge.id === "n-rcd-bus") return { ...edge, from: "rcd-fire" };
       return edge;
     });
