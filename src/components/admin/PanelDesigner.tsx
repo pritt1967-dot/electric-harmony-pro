@@ -127,8 +127,12 @@ export function PanelDesigner({
   const resultRef = useRef<HTMLDivElement>(null);
   const shouldRevealResultRef = useRef(false);
 
-  const set = <K extends keyof PanelInput>(key: K, value: PanelInput[K]) =>
+  const set = <K extends keyof PanelInput>(key: K, value: PanelInput[K]) => {
+    validationRequestRef.current += 1;
+    setValidation(null);
+    setValidationBusy(false);
     setInput((p) => ({ ...p, [key]: value }));
+  };
 
   // ---- сессии проектировщика ----
   type Session = {
