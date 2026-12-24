@@ -1,4 +1,5 @@
 /** Types and helpers for the AI switchboard designer (client-safe). */
+import type { PanelTopology } from "./panel-topology";
 
 export type PanelInput = {
   object_type: string;
@@ -92,6 +93,8 @@ export type PanelDesign = {
   /** Вопросы AI о недостающих исходных данных (не выдумывать параметры ввода). */
   questions?: string[];
   image_prompt: string;
+  /** Явно описанная схема электрических соединений; не генерируется автоматически из текста. */
+  topology?: PanelTopology;
 };
 
 export const DEFAULT_PANEL_INPUT: PanelInput = {

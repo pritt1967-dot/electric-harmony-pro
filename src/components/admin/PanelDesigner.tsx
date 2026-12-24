@@ -34,6 +34,7 @@ import { shadowCheckDesign } from "@/lib/shields/shadow-check";
 import { PanelSpecVisual } from "@/components/admin/PanelSpecVisual";
 import { PanelDrawings } from "@/components/admin/PanelDrawings";
 import { ResultErrorBoundary } from "@/components/admin/ResultErrorBoundary";
+import { PanelTopologyEditor } from "@/components/admin/PanelTopologyEditor";
 
 import type { PanelDesign, PanelInput } from "@/lib/panel";
 import { buildSchematicSvg } from "@/lib/panel-schematic";
@@ -684,6 +685,17 @@ export function PanelDesigner({
       {busy && <div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Идёт расчёт нагрузок, подбор защиты и компоновка — обычно 20–40 секунд…</div>}
 
       {design && <div ref={resultRef} data-panel-result className="space-y-6 scroll-mt-4">
+        <PanelTopologyEditor
+          design={design}
+          grounding={input.grounding}
+          topology={design.topology}
+          onChange={(topology) => {
+            validationRequestRef.current += 1;
+            setValidation(null);
+            setValidationBusy(false);
+            setDesign((current) => current ? { ...current, topology } : current);
+          }}
+        />
         {validation && <section className="rounded-xl border bg-card p-4 sm:p-6" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Инженерная проверка (детерминированные правила)</h3><span className={`rounded-full px-3 py-1 text-xs font-semibold ${validation.status === "ERROR" ? "bg-destructive/10 text-destructive" : validation.status === "WARNING" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : validation.status === "OK" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{validation.status}</span></div>
           <p className="mt-2 text-sm text-muted-foreground">{validation.summary}</p>

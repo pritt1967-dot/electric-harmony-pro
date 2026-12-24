@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { RULES, type VCheck, type VProject, type VStatus } from "./rules";
+import { validatePanelTopology } from "../panel-topology";
 
 export type { VCheck, VStatus } from "./rules";
 
@@ -51,7 +52,7 @@ const polesOf = (t: string): number | null => {
 };
 // "QF3 Стиральная машина" → "QF3"; строка без распознаваемой марки остаётся как есть.
 const markOf = (t: string): string => {
-  const m = t.match(/^\s*([A-Za-zА-Яа-я]{1,4}\d+(?:[.\-]\d+)?)(?![\p{L}\d])/u);
+  const m = t.match(/^\s*([A-Za-zА-Яа-я]{1,4}\d+(?:[.-]\d+)?)(?![\p{L}\d])/u);
   return m ? m[1]! : t;
 };
 const isReserveItem = (it: Record<string, unknown>) =>
@@ -167,6 +168,24 @@ export function validatePanel(raw: unknown): ValidationResult {
       checks.push({ title: `Правило ${rule.name}`, status: "INSUFFICIENT_DATA", detail: "Не удалось выполнить проверку." });
     }
   }
+  const root = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  const design = root["design"] && typeof root["design"] === "object"
+    ? root["design"] as Record<string, unknown>
+    : root;
+  const expectedLines = Array.isArray(design["lines"])
+    ? design["lines"].flatMap((line) => {
+        if (!line || typeof line !== "object") return [];
+        const row = line as Record<string, unknown>;
+        const mark = row["mark"];
+        const poles = typeof row["poles"] === "number" ? row["poles"] : undefined;
+        return typeof mark === "string" && mark.trim() ? [{ mark: mark.trim(), ...(poles != null ? { poles } : {}) }] : [];
+      })
+    : [];
+  const selectedInput = root["input"] && typeof root["input"] === "object" ? root["input"] as Record<string, unknown> : {};
+  const currentGrounding = str(selectedInput["grounding"]) || p.grounding;
+  const topology = validatePanelTopology(design["topology"] ?? root["topology"], expectedLines, currentGrounding);
+  checks.push(...topology.checks);
+  topology.missing.forEach((item) => missing.add(item));
   const count = (s: VStatus) => checks.filter((c) => c.status === s).length;
   const status = checks.reduce<VStatus>((a, c) => (RANK[c.status] > RANK[a] ? c.status : a), "OK");
   if (missing.size) suggestions.add("Дополните недостающие данные — проверки с INSUFFICIENT_DATA будут выполнены повторно.");
