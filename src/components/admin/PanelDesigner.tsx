@@ -123,6 +123,7 @@ export function PanelDesigner({
   const [costBusy, setCostBusy] = useState(false);
   const [validation, setValidation] = useState<{ status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; summary: string; checks: { title: string; status: "OK" | "WARNING" | "ERROR" | "INSUFFICIENT_DATA"; detail: string }[]; missing_data: string[]; suggestions: string[] } | null>(null);
   const [validationBusy, setValidationBusy] = useState(false);
+  const validationRequestRef = useRef(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const shouldRevealResultRef = useRef(false);
 
@@ -215,6 +216,9 @@ export function PanelDesigner({
 
   async function openSession(id: string) {
     if (!id) return;
+    validationRequestRef.current += 1;
+    setValidation(null);
+    setValidationBusy(false);
     const { data, error } = await supabase
       .from("panel_designs")
       .select("id, title, input, design, image")
@@ -277,6 +281,8 @@ export function PanelDesigner({
   }
 
   function newSession() {
+    validationRequestRef.current += 1;
+    setValidationBusy(false);
     setSessionId("");
     setTitle("");
     setInput(DEFAULT_PANEL_INPUT);
@@ -318,6 +324,8 @@ export function PanelDesigner({
 
 
   async function handleDesign() {
+    validationRequestRef.current += 1;
+    setValidationBusy(false);
     if (!input.lines_text.trim()) {
       toast.error("Добавьте список линий");
       return;
@@ -358,16 +366,22 @@ export function PanelDesigner({
 
   async function handleValidation() {
     if (!design) return;
+    const requestId = ++validationRequestRef.current;
+    const inputSnapshot = input;
+    const designSnapshot = design;
     setValidationBusy(true);
     setValidation(null);
     try {
-      const result = await runValidation({ data: { input, design } });
+      const result = await runValidation({ data: { input: inputSnapshot, design: designSnapshot } });
+      if (requestId !== validationRequestRef.current) return;
       setValidation(result);
       toast.success("Инженерная проверка завершена");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Не удалось выполнить инженерную проверку");
+      if (requestId === validationRequestRef.current) {
+        toast.error(e instanceof Error ? e.message : "Не удалось выполнить инженерную проверку");
+      }
     } finally {
-      setValidationBusy(false);
+      if (requestId === validationRequestRef.current) setValidationBusy(false);
     }
   }
 
