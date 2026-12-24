@@ -91,7 +91,7 @@ export function PanelTopologyEditor({ design, grounding, topology, onChange }: P
         <div className={fieldClass}>
           <Label>Система заземления</Label>
           <select className={selectClass} value={topology.system} onChange={(e) => update({ system: e.target.value as PanelTopologySystem })}>
-            <option value="TN-C-S">TN-C-S</option><option value="TN-S">TN-S</option><option value="TN-C">TN-C — модель пока не поддерживает</option><option value="TT">TT</option>
+            <option value="TN-C-S">TN-C-S</option><option value="TN-S">TN-S</option><option value="TN-C" disabled>TN-C — пока не поддерживается</option><option value="TT">TT</option>
           </select>
         </div>
         <div className={fieldClass}>
