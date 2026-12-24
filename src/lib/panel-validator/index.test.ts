@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, validatePanel } from "./index";
+import { validatePanelTopology, type PanelTopology } from "../panel-topology";
 
 describe("Panel validator: read-only integration contract", () => {
   it("normalizes the active designer payload without changing it", () => {
@@ -127,4 +128,101 @@ describe("Panel validator: read-only integration contract", () => {
     assert.ok(!result.missing_data.some(item => item.includes("PE-шину")));
   });
 
+});
+
+
+describe("Panel structural topology", () => {
+  const validTopology = (): PanelTopology => ({
+    version: 1,
+    system: "TN-C-S",
+    sourceNodeId: "source",
+    penSplitNodeId: "split",
+    peBusNodeId: "pe-bus",
+    nBusNodeIds: ["n-bus"],
+    nodes: [
+      { id: "source", kind: "source", label: "Ввод" },
+      { id: "split", kind: "pen-split", label: "Точка разделения PEN" },
+      { id: "pe-bus", kind: "pe-bus", label: "PE" },
+      { id: "n-bus", kind: "n-bus", label: "N после QD1" },
+      { id: "rcd", kind: "rcd", label: "УЗО QD1", mark: "QD1", poles: 2 },
+      { id: "breaker", kind: "breaker", label: "Автомат QF2", mark: "QF2" },
+      { id: "load-l", kind: "terminal", label: "Фаза нагрузки", terminal: "phase" },
+      { id: "load-n", kind: "terminal", label: "Ноль нагрузки", terminal: "neutral" },
+      { id: "load-pe", kind: "terminal", label: "Защитный контакт", terminal: "protective" },
+    ],
+    connections: [
+      { id: "pen-in", from: "source", to: "split", conductor: "PEN" },
+      { id: "l-in", from: "source", to: "rcd", conductor: "L1" },
+      { id: "l-rcd-breaker", from: "rcd", to: "breaker", conductor: "L1" },
+      { id: "l-out", from: "breaker", to: "load-l", conductor: "L1" },
+      { id: "n-in", from: "split", to: "rcd", conductor: "N" },
+      { id: "n-rcd-bus", from: "rcd", to: "n-bus", conductor: "N" },
+      { id: "n-out", from: "n-bus", to: "load-n", conductor: "N" },
+      { id: "pe-split", from: "split", to: "pe-bus", conductor: "PE" },
+      { id: "pe-out", from: "pe-bus", to: "load-pe", conductor: "PE" },
+    ],
+    circuits: [{
+      lineMark: "QF2",
+      phase: "L1",
+      phaseTerminalId: "load-l",
+      neutralTerminalId: "load-n",
+      protectiveTerminalId: "load-pe",
+      breakerMark: "QF2",
+      rcdMark: "QD1",
+      neutralBusId: "n-bus",
+      protectiveBusId: "pe-bus",
+    }],
+  });
+
+  it("accepts a coherent TN-C-S graph but keeps field inspection/measurements outstanding", () => {
+    const result = validatePanelTopology(validTopology(), ["QF2"]);
+    assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA"));
+    assert.ok(result.missing.some((item) => item.includes("измерения")));
+  });
+
+  it("rejects a downstream PEN conductor", () => {
+    const topology = validTopology();
+    topology.connections.push({ id: "pen-after-split", from: "split", to: "pe-bus", conductor: "PEN" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Разделение PEN"));
+  });
+
+  it("rejects an N–PE bond after the split", () => {
+    const topology = validTopology();
+    topology.connections.push({ id: "bad-bond", from: "n-bus", to: "pe-bus", conductor: "N" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Разделение N и PE"));
+  });
+
+  it("rejects PE routed through an RCD", () => {
+    const topology = validTopology();
+    topology.connections = topology.connections.filter((edge) => edge.id !== "pe-out");
+    topology.connections.push({ id: "pe-through-rcd", from: "pe-bus", to: "rcd", conductor: "PE" });
+    topology.connections.push({ id: "pe-to-load", from: "rcd", to: "load-pe", conductor: "PE" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title.includes("PE через УЗО")));
+  });
+
+  it("rejects a neutral path that bypasses the assigned RCD", () => {
+    const topology = validTopology();
+    topology.connections = topology.connections.filter((edge) => edge.id !== "n-in" && edge.id !== "n-rcd-bus");
+    topology.connections.push({ id: "n-bypass", from: "split", to: "n-bus", conductor: "N" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: N через УЗО"));
+  });
+
+  it("reports lines that have no explicit circuit mapping", () => {
+    const topology = validTopology();
+    topology.circuits = [];
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.title === "Линия QF2: структурная цепь" && check.status === "INSUFFICIENT_DATA"));
+  });
+
+  it("does not accept an unrelated protective bus as the project's PE bus", () => {
+    const topology = validTopology();
+    topology.circuits[0]!.protectiveBusId = "other-bus";
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title.includes("PE")));
+  });
 });
