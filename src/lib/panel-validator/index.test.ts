@@ -168,7 +168,7 @@ describe("Panel structural topology", () => {
       neutralTerminalId: "load-n",
       protectiveTerminalId: "load-pe",
       breakerMark: "QF2",
-      rcdMark: "QD1",
+      rcdMarks: ["QD1"],
       neutralBusId: "n-bus",
       protectiveBusId: "pe-bus",
     }],
@@ -300,7 +300,7 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
       neutralTerminalId: "load-n",
       protectiveTerminalId: "load-pe",
       breakerMark: "QF2",
-      rcdMark: "QD2",
+      rcdMarks: ["QD2"],
       neutralBusId: "n-bus",
     });
     const result = validatePanelTopology(topology, ["QF2", "QF3"]);
@@ -315,7 +315,7 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     assert.equal(draft.system, "TN-C-S");
     assert.equal(draft.connections.length, 0);
     assert.ok(draft.nodes.some((node) => node.kind === "pen-split"));
-    assert.equal(draft.circuits[0]?.rcdMark, "QD1");
+    assert.equal(draft.circuits[0]?.rcdMarks[0], "QD1");
   });
 });
 
@@ -346,4 +346,27 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
       circuits: [],
     });
     assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA"));
+  });
+
+
+  it("supports a fire RCD upstream of a group RCD on both phase and neutral", () => {
+    const topology = validTopology();
+    topology.nodes.push(
+      { id: "rcd-fire", kind: "rcd", label: "Противопожарное УЗО QD0", mark: "QD0", poles: 4 },
+      { id: "n-fire", kind: "n-bus", label: "N после QD0" },
+    );
+    topology.connections = topology.connections.map((edge) => {
+      if (edge.id === "l-in") return { ...edge, to: "rcd-fire" };
+      if (edge.id === "l-rcd-breaker") return { ...edge, from: "rcd", to: "breaker" };
+      if (edge.id === "n-in") return { ...edge, to: "rcd-fire" };
+      if (edge.id === "n-rcd-bus") return { ...edge, from: "rcd", to: "n-bus" };
+      return edge;
+    });
+    topology.connections.push(
+      { id: "l-fire-group", from: "rcd-fire", to: "rcd", conductor: "L1" },
+      { id: "n-fire-group", from: "rcd-fire", to: "rcd", conductor: "N" },
+    );
+    topology.circuits[0]!.rcdMarks = ["QD0", "QD1"];
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
   });
