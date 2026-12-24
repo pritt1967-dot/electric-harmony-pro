@@ -40,7 +40,7 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
               </p>
             </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-7 text-balance text-[clamp(2.2rem,5vw,3.9rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.045em]">
+              <h1 className="mt-7 w-full max-w-full break-words text-balance text-[clamp(1.65rem,7.8vw,3.9rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.05em] sm:text-[clamp(2.2rem,5vw,3.9rem)]">
                 Электромонтаж
                 <span className="block text-brand">без компромиссов</span>
               </h1>
