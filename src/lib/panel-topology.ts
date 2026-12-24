@@ -381,6 +381,12 @@ export function validatePanelTopology(
       : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
     const neutralPath = pathExistsInOrder(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [...(mainBreaker && (mainBreaker.poles === 2 || mainBreaker.poles === 4) ? [mainBreaker.id] : []), ...rcdNodes.flatMap((node) => node ? [node.id] : [])], [circuit.neutralBusId]);
+    const phaseTerminal = nodeById.get(circuit.phaseTerminalId);
+    const neutralTerminal = nodeById.get(circuit.neutralTerminalId);
+    const protectiveTerminal = nodeById.get(circuit.protectiveTerminalId);
+    if (phaseTerminal?.kind !== "terminal" || phaseTerminal.terminal !== "phase") addError(`Линия ${circuit.lineMark}: фазная клемма`, "Не выбрана отдельная фазная клемма нагрузки.");
+    if (neutralTerminal?.kind !== "terminal" || neutralTerminal.terminal !== "neutral") addError(`Линия ${circuit.lineMark}: N-клемма`, "Не выбрана отдельная N-клемма нагрузки.");
+    if (protectiveTerminal?.kind !== "terminal" || protectiveTerminal.terminal !== "protective") addError(`Линия ${circuit.lineMark}: PE-клемма`, "Не выбрана отдельная PE-клемма нагрузки.");
     const protectivePath = pathExistsAvoiding(
       topology.connections,
       circuit.protectiveBusId,
@@ -392,6 +398,9 @@ export function validatePanelTopology(
     if (!circuit.phase) addMissing(`Линия ${circuit.lineMark}: фаза`, "Не назначена фаза линии.", `Фаза линии ${circuit.lineMark}`);
     else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет подтверждённого фазного пути через назначенные аппараты до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
     if (!breaker) addError(`Линия ${circuit.lineMark}: автомат`, `В топологии не найден узел автомата ${circuit.breakerMark}.`);
+    if (mainBreaker && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([mainBreaker.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход вводного автомата`, "Существует фазный путь от ввода к нагрузке в обход вводного автомата QF1.");
+    }
     if (breaker && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([breaker.id]))) {
       addError(`Линия ${circuit.lineMark}: обход автомата`, `Существует фазный путь линии в обход автомата ${circuit.breakerMark}.`);
     }
@@ -415,6 +424,9 @@ export function validatePanelTopology(
     }
 
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенные УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    if (mainBreaker && (mainBreaker.poles === 1 || mainBreaker.poles === 3) && neutralPath?.includes(mainBreaker.id)) {
+      addError(`Линия ${circuit.lineMark}: коммутация N вводным автоматом`, "N проведён через вводной автомат, у которого в модели нет коммутируемого N-полюса.");
+    }
     if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") {
       addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");
     }
@@ -426,6 +438,13 @@ export function validatePanelTopology(
     if (circuit.protectiveBusId !== topology.peBusNodeId) addError(`Линия ${circuit.lineMark}: PE-шина`, "Линия ссылается не на общую PE-шину проекта.");
     if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки в обход всех УЗО.", `PE-цепь линии ${circuit.lineMark}`);
 
+    const assignedRcdIds = new Set(rcdNodes.flatMap((node) => node ? [node.id] : []));
+    for (const id of phasePath ?? []) {
+      if (nodeById.get(id)?.kind === "rcd" && !assignedRcdIds.has(id)) addError(`Линия ${circuit.lineMark}: неучтённое УЗО`, `Фазный путь проходит через УЗО ${nodeById.get(id)?.mark ?? id}, отсутствующее в списке цепи.`);
+    }
+    for (const id of neutralPath ?? []) {
+      if (nodeById.get(id)?.kind === "rcd" && !assignedRcdIds.has(id)) addError(`Линия ${circuit.lineMark}: неучтённое УЗО N`, `Путь N проходит через УЗО ${nodeById.get(id)?.mark ?? id}, отсутствующее в списке цепи.`);
+    }
     if (circuit.rcdMarks.length && (!phasePath || !neutralPath)) {
       addError(`Линия ${circuit.lineMark}: цепь УЗО`, "Фазный и нулевой рабочий проводники должны проходить через все назначенные УЗО этой цепи.");
     }
@@ -475,7 +494,7 @@ export function createPanelTopologyDraft(
   system: PanelTopologySystem,
 ): PanelTopology {
   const mainBreakerText = design.summary?.main_breaker ?? "";
-  const mainPolesMatch = mainBreakerText.match(/\b([1-4])\s*[PР]\b/i);
+  const mainPolesMatch = /3P\+N|3Р\+N|4P|4Р/i.test(mainBreakerText) ? ["", "4"] : mainBreakerText.match(/\b([1-4])\s*[PР]\b/i);
   const nodes: PanelTopologyNode[] = [
     { id: "SRC", kind: "source", label: "Ввод питания" },
     { id: "MAIN-QF1", kind: "breaker", label: `Вводной автомат QF1 ${mainBreakerText}`.trim(), mark: "QF1", ...(mainPolesMatch ? { poles: Number(mainPolesMatch[1]) as 1 | 2 | 3 | 4 } : {}) },
