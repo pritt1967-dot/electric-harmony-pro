@@ -433,6 +433,10 @@ export function validatePanelTopology(
     }
 
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенные УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    if (mainBreaker && (mainBreaker.poles === 2 || mainBreaker.poles === 4) &&
+      pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([mainBreaker.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход N вводного автомата`, "Существует путь N в обход N-полюса вводного автомата 2P/4P.");
+    }
     if (mainBreaker && (mainBreaker.poles === 1 || mainBreaker.poles === 3) &&
       pathExists(topology.connections, neutralStart, mainBreaker.id, "N") &&
       pathExists(topology.connections, mainBreaker.id, circuit.neutralTerminalId, "N")) {
