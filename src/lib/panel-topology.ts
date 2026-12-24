@@ -1,0 +1,284 @@
+/**
+ * Структурная модель электрических соединений щита.
+ *
+ * Узлы — электрические точки/клеммы, связи направлены от источника к нагрузке.
+ * PE- и N-клеммы нагрузки должны быть отдельными узлами: объединение их в один
+ * узел моделирует недопустимое соединение N–PE.
+ *
+ * Модель хранится внутри JSON проекта (panel_designs.design), без миграций БД.
+ */
+export type PanelConductor = "L1" | "L2" | "L3" | "PEN" | "PE" | "N";
+export type PanelTopologySystem = "TN-C-S" | "TN-S" | "TN-C" | "TT";
+export type PanelTopologyNodeKind =
+  | "source"
+  | "pen-split"
+  | "pe-bus"
+  | "n-bus"
+  | "rcd"
+  | "breaker"
+  | "terminal"
+  | "earth"
+  | "bonding"
+  | "enclosure";
+
+export type PanelTopologyNode = {
+  id: string;
+  kind: PanelTopologyNodeKind;
+  label: string;
+  /** Маркировка аппарата, например QD1 или QF2. */
+  mark?: string;
+  /** Роль отдельной клеммы нагрузки. */
+  terminal?: "phase" | "neutral" | "protective";
+  /** Полюсность УЗО/дифзащиты, если узел — RCD. */
+  poles?: 2 | 4;
+};
+
+export type PanelTopologyConnection = {
+  id: string;
+  from: string;
+  to: string;
+  conductor: PanelConductor;
+};
+
+export type PanelTopologyCircuit = {
+  lineMark: string;
+  phase: "L1" | "L2" | "L3";
+  phaseTerminalId: string;
+  neutralTerminalId: string;
+  protectiveTerminalId: string;
+  breakerMark: string;
+  /** Марка группового УЗО/дифзащиты; null — защита не указана в топологии. */
+  rcdMark?: string | null;
+  /** N-шина после группового УЗО; при отсутствии УЗО — соответствующая N-шина. */
+  neutralBusId: string;
+  protectiveBusId: string;
+};
+
+export type PanelTopology = {
+  version: 1;
+  system: PanelTopologySystem;
+  sourceNodeId: string;
+  /** Обязательно для TN-C-S; точка единственного разделения PEN. */
+  penSplitNodeId?: string | null;
+  peBusNodeId: string;
+  nBusNodeIds: string[];
+  nodes: PanelTopologyNode[];
+  connections: PanelTopologyConnection[];
+  circuits: PanelTopologyCircuit[];
+};
+
+export type TopologyIssue = {
+  title: string;
+  status: "ERROR" | "INSUFFICIENT_DATA";
+  detail: string;
+};
+
+export type TopologyValidation = {
+  checks: TopologyIssue[];
+  missing: string[];
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+
+function parseTopology(value: unknown): PanelTopology | null {
+  if (!isObject(value) || value["version"] !== 1) return null;
+  const nodes = value["nodes"];
+  const connections = value["connections"];
+  const circuits = value["circuits"];
+  if (!Array.isArray(nodes) || !Array.isArray(connections) || !Array.isArray(circuits)) return null;
+  return value as unknown as PanelTopology;
+}
+
+function pathExists(
+  connections: PanelTopologyConnection[],
+  start: string,
+  end: string,
+  conductor: PanelConductor,
+): string[] | null {
+  if (!start || !end) return null;
+  if (start === end) return [start];
+  const next = new Map<string, string[]>();
+  for (const edge of connections) {
+    if (edge.conductor !== conductor) continue;
+    next.set(edge.from, [...(next.get(edge.from) ?? []), edge.to]);
+  }
+  const queue: string[][] = [[start]];
+  const visited = new Set([start]);
+  while (queue.length) {
+    const path = queue.shift()!;
+    const current = path[path.length - 1]!;
+    for (const target of next.get(current) ?? []) {
+      if (visited.has(target)) continue;
+      const candidate = [...path, target];
+      if (target === end) return candidate;
+      visited.add(target);
+      queue.push(candidate);
+    }
+  }
+  return null;
+}
+
+function pathContains(path: string[] | null, id: string) {
+  return !!path && path.includes(id);
+}
+
+/** Проверяет фактические связи. Отсутствие модели не трактуется как соответствие. */
+export function validatePanelTopology(
+  raw: unknown,
+  expectedLines: string[] = [],
+): TopologyValidation {
+  const topology = parseTopology(raw);
+  if (!topology) {
+    return {
+      checks: [{
+        title: "Структурная схема PEN / PE / N",
+        status: "INSUFFICIENT_DATA",
+        detail: "Структурная модель соединений не заполнена или имеет неподдерживаемую версию.",
+      }],
+      missing: ["Структурная модель: узлы, проводники, шины и цепи групповых линий"],
+    };
+  }
+
+  const issues: TopologyIssue[] = [];
+  const missing = new Set<string>();
+  const addError = (title: string, detail: string) => issues.push({ title, status: "ERROR", detail });
+  const addMissing = (title: string, detail: string, field: string) => {
+    issues.push({ title, status: "INSUFFICIENT_DATA", detail });
+    missing.add(field);
+  };
+
+  const nodeById = new Map<string, PanelTopologyNode>();
+  const nodeMarks = new Map<string, PanelTopologyNode>();
+  for (const node of topology.nodes) {
+    if (!text(node.id)) {
+      addError("Структурная схема", "Обнаружен узел без идентификатора.");
+      continue;
+    }
+    if (nodeById.has(node.id)) addError("Структурная схема", `Повторяется ID узла «${node.id}».`);
+    nodeById.set(node.id, node);
+    if ((node.kind === "rcd" || node.kind === "breaker") && node.mark) {
+      if (nodeMarks.has(`${node.kind}:${node.mark}`)) {
+        addError("Структурная схема", `Повторяется маркировка ${node.mark} для типа ${node.kind}.`);
+      }
+      nodeMarks.set(`${node.kind}:${node.mark}`, node);
+    }
+  }
+
+  const connectionIds = new Set<string>();
+  for (const edge of topology.connections) {
+    if (!text(edge.id) || connectionIds.has(edge.id)) addError("Структурные связи", `Пустой или повторный ID связи «${edge.id}».`);
+    connectionIds.add(edge.id);
+    if (!nodeById.has(edge.from) || !nodeById.has(edge.to)) {
+      addError("Структурные связи", `Связь ${edge.id} ссылается на отсутствующий узел.`);
+    }
+    if (edge.from === edge.to) addError("Структурные связи", `Связь ${edge.id} замыкает узел на себя.`);
+  }
+
+  const source = nodeById.get(topology.sourceNodeId);
+  const peBus = nodeById.get(topology.peBusNodeId);
+  if (!source || source.kind !== "source") addMissing("Ввод", "Не определён узел источника питания.", "Узел источника питания");
+  if (!peBus || peBus.kind !== "pe-bus") addMissing("PE-шина", "Не определена отдельная PE-шина.", "PE-шина и её узел");
+
+  const penSplits = topology.nodes.filter((node) => node.kind === "pen-split");
+  if (topology.system === "TN-C-S") {
+    if (penSplits.length !== 1 || !topology.penSplitNodeId || penSplits[0]?.id !== topology.penSplitNodeId) {
+      addError("Разделение PEN", "Для TN-C-S должна быть задана ровно одна точка разделения PEN.");
+    } else {
+      const splitId = penSplits[0].id;
+      const incomingPen = topology.connections.filter((edge) => edge.conductor === "PEN" && edge.to === splitId);
+      if (incomingPen.length !== 1 || incomingPen[0]?.from !== topology.sourceNodeId) {
+        addError("Разделение PEN", "До точки разделения должен идти один непрерывный PEN от источника; разрывать PEN коммутационным аппаратом нельзя.");
+      }
+      const anyOtherPen = topology.connections.filter((edge) => edge.conductor === "PEN" && !(edge.from === topology.sourceNodeId && edge.to === splitId));
+      if (anyOtherPen.length) addError("Разделение PEN", "Обнаружен PEN за точкой разделения или дополнительная ветвь PEN. После разделения должны идти отдельные PE и N.");
+      if (peBus && !pathExists(topology.connections, splitId, peBus.id, "PE")) {
+        addMissing("PE-шина", "Нет подтверждённой PE-связи от точки разделения PEN до PE-шины.", "Связь PEN-разделения с PE-шиной");
+      }
+      if (!topology.nBusNodeIds.some((id) => nodeById.get(id)?.kind === "n-bus" && pathExists(topology.connections, splitId, id, "N"))) {
+        addMissing("N-шины", "Нет подтверждённой N-связи от точки разделения PEN до N-шины.", "Связь PEN-разделения с N-шиной");
+      }
+    }
+  } else {
+    if (penSplits.length || topology.penSplitNodeId) addError("Разделение PEN", `Для системы ${topology.system} в модели не должна присутствовать точка разделения PEN.`);
+    if (topology.connections.some((edge) => edge.conductor === "PEN")) {
+      addError("Проводник PEN", `Для выбранной системы ${topology.system} обнаружен проводник PEN; проверьте исходную систему и схему питания.`);
+    }
+  }
+
+  // Один физический узел не может одновременно объединять N и PE после разделения.
+  const incident = new Map<string, Set<PanelConductor>>();
+  for (const edge of topology.connections) {
+    for (const id of [edge.from, edge.to]) {
+      const conductors = incident.get(id) ?? new Set<PanelConductor>();
+      conductors.add(edge.conductor);
+      incident.set(id, conductors);
+    }
+  }
+  for (const [id, conductors] of incident) {
+    const node = nodeById.get(id);
+    if (!node || node.kind === "pen-split" || node.kind === "source") continue;
+    if (conductors.has("N") && conductors.has("PE")) {
+      addError("Разделение N и PE", `Узел «${node.label || id}» одновременно соединяет N и PE. После точки разделения повторное объединение N–PE запрещено.`);
+    }
+  }
+
+  // PEN не должен проходить через УЗО, автомат или иной коммутационный узел.
+  for (const edge of topology.connections.filter((item) => item.conductor === "PEN")) {
+    for (const id of [edge.from, edge.to]) {
+      const kind = nodeById.get(id)?.kind;
+      if (kind === "rcd" || kind === "breaker") addError("Коммутация PEN", `PEN подключён к коммутационному аппарату (${nodeById.get(id)?.mark ?? id}). PEN нельзя разрывать.`);
+    }
+  }
+
+  // PE должен обходить УЗО; N и фазные проводники групп проходят через назначенный аппарат.
+  const seenLines = new Set<string>();
+  for (const circuit of topology.circuits) {
+    if (seenLines.has(circuit.lineMark)) addError("Групповые цепи", `Для линии ${circuit.lineMark} задано более одной структурной цепи.`);
+    seenLines.add(circuit.lineMark);
+    const phasePath = pathExists(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase);
+    const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
+    const neutralPath = pathExists(topology.connections, neutralStart, circuit.neutralTerminalId, "N");
+    const protectivePath = pathExists(topology.connections, circuit.protectiveBusId, circuit.protectiveTerminalId, "PE");
+    const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
+    const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;
+
+    if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет непрерывной фазной цепи от источника до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
+    else if (!breaker || !pathContains(phasePath, breaker.id)) addError(`Линия ${circuit.lineMark}: автомат`, `Фазная цепь не проходит через указанный автомат ${circuit.breakerMark}.`);
+
+    if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет непрерывной цепи N от источника/разделения до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    else if (!topology.nBusNodeIds.some((id) => pathContains(neutralPath, id))) addError(`Линия ${circuit.lineMark}: N-шина`, "N-цепь не проходит через заявленную N-шину.");
+
+    if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки.", `PE-цепь линии ${circuit.lineMark}`);
+    else if (protectivePath.some((id) => nodeById.get(id)?.kind === "rcd")) addError(`Линия ${circuit.lineMark}: PE через УЗО`, "Защитный проводник PE ошибочно проведён через узел УЗО; PE должен обходить УЗО.");
+
+    if (circuit.rcdMark) {
+      if (!rcd) addError(`Линия ${circuit.lineMark}: УЗО`, `В топологии не найден узел УЗО ${circuit.rcdMark}.`);
+      else {
+        if (!phasePath || !phasePath.includes(rcd.id)) addError(`Линия ${circuit.lineMark}: фаза через УЗО`, `Фазный проводник линии не проходит через назначенное УЗО ${circuit.rcdMark}.`);
+        if (!neutralPath || !neutralPath.includes(rcd.id)) addError(`Линия ${circuit.lineMark}: N через УЗО`, `Нулевой рабочий проводник линии не проходит через то же УЗО ${circuit.rcdMark}.`);
+      }
+    }
+    if (breaker && !phasePath?.includes(breaker.id)) {
+      // Ошибка выше уже содержит точную причину; дополнительный чек не нужен.
+    }
+  }
+
+  for (const lineMark of expectedLines) {
+    if (!seenLines.has(lineMark)) addMissing(`Линия ${lineMark}: структурная цепь`, "Для линии конструктора не задана структурная электрическая цепь.", `Структурная цепь линии ${lineMark}`);
+  }
+  for (const lineMark of seenLines) {
+    if (expectedLines.length && !expectedLines.includes(lineMark)) addError("Групповые цепи", `Топология содержит неизвестную линию ${lineMark}, которой нет в проекте.`);
+  }
+
+  if (!issues.length) {
+    issues.push({
+      title: "Структурная топология",
+      status: "INSUFFICIENT_DATA",
+      detail: "Связи проверены на непротиворечивость. Непрерывность PE/PEN и качество контактных соединений требуют подтверждения измерениями и осмотром.",
+    });
+    missing.add("Протокол измерения непрерывности PE/PEN и осмотр фактического монтажа");
+  }
+  return { checks: issues, missing: [...missing] };
+}
