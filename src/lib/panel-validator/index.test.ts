@@ -265,7 +265,7 @@ describe("Panel structural topology edge cases", () => {
       neutralTerminalId: "load-n",
       protectiveTerminalId: "load-pe",
       breakerMark: "QF2",
-      rcdMark: "QD1",
+      rcdMarks: ["QD1"],
       neutralBusId: "n-bus",
       protectiveBusId: "pe-bus",
     }],
