@@ -79,7 +79,7 @@ export function PanelTopologyEditor({ design, grounding, topology, onChange }: P
         <div>
           <h3 className="font-semibold">Структурная схема электрических соединений</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Версия {topology.version}. Пустые связи не считаются подтверждёнными. После редактирования сохраните сессию.
+            Версия {topology.version}. Пустые связи не считаются подтверждёнными. Сейчас проверяется одна фаза на линию; для линий 3P/4P валидатор честно вернёт недостаточность данных. После редактирования сохраните сессию.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => onChange(createPanelTopologyDraft(design, systemFrom(grounding)))}>
