@@ -182,10 +182,6 @@ function pathExistsAvoiding(
   return null;
 }
 
-function pathContains(path: string[] | null, id: string) {
-  return !!path && path.includes(id);
-}
-
 /** Проверяет фактические связи. Отсутствие модели не трактуется как соответствие. */
 export function validatePanelTopology(
   raw: unknown,
@@ -324,6 +320,9 @@ export function validatePanelTopology(
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенное УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
     if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") {
       addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");
+    }
+    if (circuit.rcdMark && rcd && !pathExists(topology.connections, rcd.id, circuit.neutralBusId, "N")) {
+      addError(`Линия ${circuit.lineMark}: N-шина после УЗО`, `N-шина ${circuit.neutralBusId} не расположена электрически после УЗО ${circuit.rcdMark}.`);
     }
     if (circuit.rcdMark && rcd && pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcd.id]))) {
       addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${circuit.rcdMark}.`);
