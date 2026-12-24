@@ -976,3 +976,48 @@
 @media (prefers-reduced-motion: reduce) {
   .new-year-ticker__goat { animation: none; }
 }
+
+/* Refined holiday greeting: centered message with the goat anchored on the right. */
+.new-year-ticker__inner {
+  width: min(100%, 1120px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(12px, 2.2vw, 30px);
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+.new-year-ticker__copy {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: .55rem;
+  row-gap: .18rem;
+  text-align: center;
+}
+.new-year-ticker__goat {
+  justify-self: end;
+  width: clamp(58px, 6vw, 82px);
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 0 8px oklch(0.86 0.185 95 / .34));
+  animation: sm-goat-glow 4.8s ease-in-out infinite;
+}
+@media (max-width: 640px) {
+  .new-year-ticker__inner {
+    grid-template-columns: minmax(0, 1fr) 54px;
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+  .new-year-ticker__copy { column-gap: .3rem; }
+  .new-year-ticker__greeting, .new-year-ticker__second {
+    font-size: clamp(9px, 2.45vw, 12px);
+    letter-spacing: .045em;
+  }
+  .new-year-ticker__brand { font-size: 8px; }
+  .new-year-ticker__goat { width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-year-ticker__goat { animation: none; }
+}
