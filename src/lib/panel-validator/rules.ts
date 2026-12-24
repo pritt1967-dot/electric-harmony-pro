@@ -297,12 +297,20 @@ function rulePen(p: VProject): VRuleResult {
     if (!p.pen.splitPoint) miss.push("точка разделения PEN на PE и N");
     if (!p.pen.penBus && !p.pen.peBus) miss.push("шина подключения PEN");
     if (!p.pen.jumper) miss.push("перемычка PE–N в точке разделения");
-    if (miss.length)
-      return {
-        checks: [nodata(t, `Указано TN-C-S, но нет данных: ${miss.join(", ")}.`)],
-        missing: miss.map((m) => `PEN: ${m}`),
-      };
-    return { checks: [ok(t, `TN-C-S: разделение — ${p.pen.splitPoint}.`)] };
+    const structuralEvidence = "структурная схема соединений PEN/PE/N с обозначенными входящими и отходящими проводниками, точкой разделения и отсутствием повторных связей N–PE после разделения";
+    const missingEvidence = miss.length ? ` Не заполнены описательные поля: ${miss.join(", ")}.` : "";
+    return {
+      checks: [
+        nodata(
+          t,
+          `Указано TN-C-S, но текстовые поля не доказывают фактическую топологию и электрическую непрерывность соединений. Для проверки требуется ${structuralEvidence}.${missingEvidence}`,
+        ),
+      ],
+      missing: [
+        "PEN: структурная схема соединений PEN/PE/N (входящие и отходящие проводники, точка разделения)",
+        "PEN: подтверждение отсутствия повторных соединений N–PE после точки разделения",
+      ],
+    };
   }
   if (g.includes("TN-C") && !g.includes("TN-C-S"))
     return { checks: [warn(t, "Система TN-C: УЗО без разделения PEN применять нельзя — проверьте.")] };

@@ -36,6 +36,27 @@ describe("Panel validator: read-only integration contract", () => {
     assert.ok(result.missing_data.length > 0);
   });
 
+  it("does not treat PEN text labels as proof of TN-C-S topology", () => {
+    const result = validatePanel({
+      input: { phases: "3", grounding: "TN-C-S", main_breaker_a: 40 },
+      design: {
+        summary: { supply: "400 В", grounding: "TN-C-S", main_breaker: "C40 3P", enclosure_modules: 48, used_modules: 1, reserve_modules: 47 },
+        pen: { split_point: "ВРУ", pen_bus: "PEN", pe_bus: "PE", n_bus: "N", jumper: "Перемычка PE–N" },
+        buses: { pe: true, n: ["N1"] },
+        lines: [{ mark: "QF1", name: "Розетки", current_a: 10, breaker: "C16 1P", phase: "L1", cable: "ВВГнг-LS 3×2.5", modules: 1 }],
+        rcd_groups: [], rails: [{ items: [{ mark: "QF1", label: "Автомат", modules: 1 }] }], spec: [],
+      },
+    });
+    const penCheck = result.checks.find(check => check.title === "Система заземления / PEN");
+    assert.equal(penCheck?.status, "INSUFFICIENT_DATA");
+    assert.ok(result.missing_data.some(item => item.includes("структурная схема")));
+  });
+
+  it("parses textual PE bus absence as false instead of truthy", () => {
+    const normalized = normalize({ design: { buses: { pe: "false", n: [] } } });
+    assert.equal(normalized.peBusPresent, false);
+  });
+
   it("returns structured checks and does not mutate the supplied project", () => {
     const payload = { input: { phases: "1" }, design: { summary: {}, lines: [], rcd_groups: [], rails: [], spec: [] } };
     const before = structuredClone(payload);
