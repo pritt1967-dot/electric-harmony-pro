@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Menu, X, Phone, ArrowRight } from "lucide-react";
 
 import { LOGO_URL } from "@/lib/logo";
+import winterGoat from "@/assets/winter-goat-premium.svg.asset.json";
 import { CONTACTS } from "./contacts";
 
 const NAV = [
@@ -169,25 +170,13 @@ function NewYearTicker() {
           <span className="new-year-ticker__second">И РОЖДЕСТВОМ</span>
           <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
         </div>
-        <svg className="new-year-ticker__goat" viewBox="0 0 128 92" role="img" aria-label="Золотой силуэт козы">
-          <defs>
-            <linearGradient id="sm-goat-gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#fff4c4" />
-              <stop offset=".48" stopColor="#edc653" />
-              <stop offset="1" stopColor="#a97819" />
-            </linearGradient>
-          </defs>
-          <g fill="none" stroke="url(#sm-goat-gold)" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M47 29 C38 18 38 8 43 4 C52 12 55 20 55 29 M68 27 C72 14 82 7 88 10 C86 20 80 28 72 33" strokeWidth="3.2"/>
-            <path d="M30 37 C39 27 57 25 73 31 C84 35 91 45 90 56 C89 66 81 72 68 74 L43 74 C31 71 23 62 23 51 C23 45 25 40 30 37Z" strokeWidth="2.8"/>
-            <path d="M82 42 C91 39 100 42 106 48 L116 51 L105 57 C102 66 95 70 86 68" strokeWidth="2.6"/>
-            <path d="M35 72 L32 87 M49 74 L48 88 M75 72 L79 87 M86 67 L94 82" strokeWidth="2.8"/>
-            <path d="M31 42 C37 37 45 35 53 36 M102 50 L105 51 M96 56 L98 57" strokeWidth="1.8"/>
-            <path d="M78 68 C76 76 72 80 68 82" strokeWidth="2.2"/>
-          </g>
-          <path d="M112 23 l2.5 5 5 2.5 -5 2.5 -2.5 5 -2.5 -5 -5 -2.5 5 -2.5Z" fill="#fff0b0"/>
-          <circle cx="18" cy="24" r="2" fill="#fff0b0" opacity=".8"/>
-        </svg>
+        <img
+          className="new-year-ticker__goat"
+          src={winterGoat.url}
+          width={640}
+          height={640}
+          alt="Золотая эмблема козы в круглой рамке"
+        />
       </div>
     </div>
   );
