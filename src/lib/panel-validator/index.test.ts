@@ -370,3 +370,23 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     const result = validatePanelTopology(topology, ["QF2"]);
     assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
   });
+
+
+  it("rejects a cascade whose declared RCD order differs from the actual conductor path", () => {
+    const topology = validTopology();
+    topology.nodes.push(
+      { id: "rcd-fire", kind: "rcd", label: "Противопожарное УЗО QD0", mark: "QD0", poles: 4 },
+    );
+    topology.connections = topology.connections.map((edge) => {
+      if (edge.id === "l-in") return { ...edge, to: "rcd" };
+      if (edge.id === "n-in") return { ...edge, to: "rcd" };
+      return edge;
+    });
+    topology.connections.push(
+      { id: "l-reversed", from: "rcd", to: "rcd-fire", conductor: "L1" },
+      { id: "n-reversed", from: "rcd", to: "rcd-fire", conductor: "N" },
+    );
+    topology.circuits[0]!.rcdMarks = ["QD0", "QD1"];
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: цепь УЗО"));
+  });
