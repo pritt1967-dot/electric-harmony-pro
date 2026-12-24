@@ -299,33 +299,45 @@ export function validatePanelTopology(
   for (const circuit of topology.circuits) {
     if (seenLines.has(circuit.lineMark)) addError("Групповые цепи", `Для линии ${circuit.lineMark} задано более одной структурной цепи.`);
     seenLines.add(circuit.lineMark);
-    const phasePath = circuit.phase\n      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", rcd?.id ?? ""])\n      : null;
-    const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [rcd?.id ?? "", circuit.neutralBusId]);
-    const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;\n    const protectivePath = pathExistsAvoiding(topology.connections, circuit.protectiveBusId, circuit.protectiveTerminalId, "PE", new Set(topology.nodes.filter((node) => node.kind === "rcd").map((node) => node.id)));
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
     const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;
+    const phasePath = circuit.phase
+      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", rcd?.id ?? ""])
+      : null;
+    const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
+    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [rcd?.id ?? "", circuit.neutralBusId]);
+    const protectivePath = pathExistsAvoiding(
+      topology.connections,
+      circuit.protectiveBusId,
+      circuit.protectiveTerminalId,
+      "PE",
+      new Set(topology.nodes.filter((node) => node.kind === "rcd").map((node) => node.id)),
+    );
 
     if (!circuit.phase) addMissing(`Линия ${circuit.lineMark}: фаза`, "Не назначена фаза линии.", `Фаза линии ${circuit.lineMark}`);
-    else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет непрерывной фазной цепи от источника до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
-    else if (!breaker || !pathContains(phasePath, breaker.id)) addError(`Линия ${circuit.lineMark}: автомат`, `Фазная цепь не проходит через указанный автомат ${circuit.breakerMark}.`);
+    else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет подтверждённого фазного пути через назначенные аппараты до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
+    if (!breaker) addError(`Линия ${circuit.lineMark}: автомат`, `В топологии не найден узел автомата ${circuit.breakerMark}.`);
+    if (circuit.rcdMark && rcd && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([rcd.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход УЗО`, `Существует фазный путь линии в обход назначенного УЗО ${circuit.rcdMark}.`);
+    }
 
-    if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет непрерывной цепи N от источника/разделения до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
-    else if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");\n    if (circuit.rcdMark && rcd && pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcd.id]))) {\n      addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${circuit.rcdMark}.`);\n    }
+    if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенное УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") {
+      addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");
+    }
+    if (circuit.rcdMark && rcd && pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcd.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${circuit.rcdMark}.`);
+    }
 
     if (circuit.protectiveBusId !== topology.peBusNodeId) addError(`Линия ${circuit.lineMark}: PE-шина`, "Линия ссылается не на общую PE-шину проекта.");
     if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки в обход всех УЗО.", `PE-цепь линии ${circuit.lineMark}`);
-    else if (protectivePath.some((id) => nodeById.get(id)?.kind === "rcd")) addError(`Линия ${circuit.lineMark}: PE через УЗО`, "Защитный проводник PE ошибочно проведён через узел УЗО; PE должен обходить УЗО.");
 
     if (circuit.rcdMark) {
       if (!rcd) addError(`Линия ${circuit.lineMark}: УЗО`, `В топологии не найден узел УЗО ${circuit.rcdMark}.`);
       else {
-        if (!phasePath || !phasePath.includes(rcd.id)) addError(`Линия ${circuit.lineMark}: фаза через УЗО`, `Фазный проводник линии не проходит через назначенное УЗО ${circuit.rcdMark}.`);
-        if (!neutralPath || !neutralPath.includes(rcd.id)) addError(`Линия ${circuit.lineMark}: N через УЗО`, `Нулевой рабочий проводник линии не проходит через то же УЗО ${circuit.rcdMark}.`);
+        if (!phasePath) addError(`Линия ${circuit.lineMark}: фаза через УЗО`, `Фазный проводник линии не проходит через назначенное УЗО ${circuit.rcdMark}.`);
+        if (!neutralPath) addError(`Линия ${circuit.lineMark}: N через УЗО`, `Нулевой рабочий проводник линии не проходит через то же УЗО ${circuit.rcdMark}.`);
       }
-    }
-    if (breaker && !phasePath?.includes(breaker.id)) {
-      // Ошибка выше уже содержит точную причину; дополнительный чек не нужен.
     }
   }
 
