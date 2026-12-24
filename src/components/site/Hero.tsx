@@ -42,8 +42,7 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
             <Reveal delay={80}>
               <div className="hero-title-wrap mt-7">
                 <h1 className="hero-title font-extrabold uppercase">
-                  <span className="hero-title__line">Электромонтаж</span>{" "}
-                  <span className="hero-title__line text-brand">без компромиссов</span>
+                  {title}
                 </h1>
               </div>
             </Reveal>
@@ -71,7 +70,6 @@ export function Hero({ title, subtitle }: { title: string; subtitle: string }) {
                 </a>
               </div>
             </Reveal>
-            <p className="sr-only">{title}</p>
           </div>
 
           <Reveal delay={120}>
