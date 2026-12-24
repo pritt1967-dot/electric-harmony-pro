@@ -415,6 +415,7 @@ export function validatePanelTopology(
         continue;
       }
       if (rcdNode.poles == null) addMissing(`УЗО ${mark}: полюсность`, "Не указана полюсность УЗО.", `Полюсность УЗО ${mark}`);
+      if (rcdNode.poles != null && rcdNode.poles !== 2 && rcdNode.poles !== 4) addError(`УЗО ${mark}: полюсность`, "Для УЗО должна быть указана корректная полюсность 2P или 4P.");
       if (circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([rcdNode.id]))) {
         addError(`Линия ${circuit.lineMark}: обход УЗО`, `Существует фазный путь линии в обход назначенного УЗО ${mark}.`);
       }
@@ -424,6 +425,11 @@ export function validatePanelTopology(
     }
 
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенные УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    if (mainBreaker && (mainBreaker.poles === 1 || mainBreaker.poles === 3) &&
+      pathExists(topology.connections, neutralStart, mainBreaker.id, "N") &&
+      pathExists(topology.connections, mainBreaker.id, circuit.neutralTerminalId, "N")) {
+      addError(`Линия ${circuit.lineMark}: N через вводной автомат`, "В модели N проходит через вводной автомат без N-полюса (1P/3P).");
+    }
     if (mainBreaker && (mainBreaker.poles === 1 || mainBreaker.poles === 3) && neutralPath?.includes(mainBreaker.id)) {
       addError(`Линия ${circuit.lineMark}: коммутация N вводным автоматом`, "N проведён через вводной автомат, у которого в модели нет коммутируемого N-полюса.");
     }
