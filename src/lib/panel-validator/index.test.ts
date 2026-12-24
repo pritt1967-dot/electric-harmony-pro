@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, validatePanel } from "./index";
-import { validatePanelTopology, type PanelTopology } from "../panel-topology";
+import { createPanelTopologyDraft, validatePanelTopology, type PanelTopology } from "../panel-topology";
 
 describe("Panel validator: read-only integration contract", () => {
   it("normalizes the active designer payload without changing it", () => {
@@ -226,3 +226,51 @@ describe("Panel structural topology", () => {
     assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title.includes("PE")));
   });
 });
+
+
+  it("detects a parallel phase path that bypasses the assigned breaker", () => {
+    const topology = validTopology();
+    topology.connections.push({ id: "l-bypass", from: "source", to: "breaker", conductor: "L1" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход автомата"));
+  });
+
+  it("detects a parallel neutral path that bypasses the assigned RCD", () => {
+    const topology = validTopology();
+    topology.connections.push({ id: "n-parallel-bypass", from: "split", to: "n-bus", conductor: "N" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход N через УЗО"));
+  });
+
+  it("rejects a project topology that contradicts the selected grounding system", () => {
+    const result = validatePanelTopology(validTopology(), ["QF2"], "TN-S");
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Система заземления"));
+  });
+
+  it("does not allow independent RCD groups to share a downstream N bus", () => {
+    const topology = validTopology();
+    topology.nodes.push({ id: "rcd-2", kind: "rcd", label: "УЗО QD2", mark: "QD2", poles: 2 });
+    topology.circuits.push({
+      ...topology.circuits[0]!,
+      lineMark: "QF3",
+      phaseTerminalId: "load-l",
+      neutralTerminalId: "load-n",
+      protectiveTerminalId: "load-pe",
+      breakerMark: "QF2",
+      rcdMark: "QD2",
+      neutralBusId: "n-bus",
+    });
+    const result = validatePanelTopology(topology, ["QF2", "QF3"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Изоляция N-шин УЗО"));
+  });
+
+  it("creates a node-only draft and never invents electrical connections", () => {
+    const draft = createPanelTopologyDraft({
+      lines: [{ mark: "QF2", name: "Розетки", phase: "L1" }],
+      rcd_groups: [{ mark: "QD1", lines: ["QF2"], rating: "40А 2P" }],
+    }, "TN-C-S");
+    assert.equal(draft.system, "TN-C-S");
+    assert.equal(draft.connections.length, 0);
+    assert.ok(draft.nodes.some((node) => node.kind === "pen-split"));
+    assert.equal(draft.circuits[0]?.rcdMark, "QD1");
+  });
