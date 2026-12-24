@@ -394,3 +394,27 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     const result = validatePanelTopology(topology, ["QF2"]);
     assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: цепь УЗО"));
   });
+
+
+  it("requires N to pass through a 4P main breaker when it is modelled as switched", () => {
+    const topology = validTopology();
+    const mainBreaker = topology.nodes.find((node) => node.id === "main-breaker")!;
+    mainBreaker.poles = 4;
+    topology.connections = topology.connections.filter((edge) => edge.id !== "n-in");
+    topology.connections.push(
+      { id: "n-main-in", from: "split", to: "main-breaker", conductor: "N" },
+      { id: "n-main-out", from: "main-breaker", to: "rcd", conductor: "N" },
+    );
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
+  });
+
+  it("rejects N routed through a 3P main breaker", () => {
+    const topology = validTopology();
+    topology.connections.push(
+      { id: "n-main-in", from: "split", to: "main-breaker", conductor: "N" },
+      { id: "n-main-out", from: "main-breaker", to: "rcd", conductor: "N" },
+    );
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: N через вводной автомат"));
+  });
