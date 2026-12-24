@@ -529,12 +529,9 @@ export function createPanelTopologyDraft(
   if (system === "TT") {
     nodes.push({ id: "EARTH", kind: "earth", label: "Собственный заземлитель" });
   }
-  const nBusNodeIds: string[] = [];
+  const nBusNodeIds: string[] = ["N0"];
+  nodes.push({ id: "N0", kind: "n-bus", label: "Общая N-шина без группового УЗО" });
   const groups = design.rcd_groups ?? [];
-  if (!groups.length) {
-    nodes.push({ id: "N0", kind: "n-bus", label: "N-шина" });
-    nBusNodeIds.push("N0");
-  }
   for (const group of groups) {
     const safeMark = group.mark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
     const rcdId = `RCD-${safeMark}`;
@@ -568,7 +565,7 @@ export function createPanelTopologyDraft(
       protectiveTerminalId,
       breakerMark: line.mark,
       rcdMarks,
-      neutralBusId: finalRcdMark ? `N-${safeRcdMark}` : (nBusNodeIds[0] ?? "N0"),
+      neutralBusId: finalRcdMark ? `N-${safeRcdMark}` : "N0",
       protectiveBusId: "PE0",
     });
   }
