@@ -527,6 +527,22 @@ it("rejects a parallel N path bypassing a 4P main breaker", () => {
     assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход N вводного автомата"));
   });
 
+
+
+  it("rejects a parallel N path bypassing a 2P group breaker", () => {
+    const topology = validTopology();
+    topology.connections.push({ id: "n-bypass-group", from: "n-bus", to: "load-n", conductor: "N" });
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход N группового автомата"));
+  });
+
+  it("rejects N routed through a 1P group breaker", () => {
+    const topology = validTopology();
+    topology.nodes.find((node) => node.id === "breaker")!.poles = 1;
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: N через групповой автомат"));
+  });
+
 });
 
 
