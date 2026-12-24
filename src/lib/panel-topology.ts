@@ -445,11 +445,16 @@ export function validatePanelTopology(
     if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки в обход всех УЗО.", `PE-цепь линии ${circuit.lineMark}`);
 
     const assignedRcdIds = new Set(rcdNodes.flatMap((node) => node ? [node.id] : []));
-    for (const id of phasePath ?? []) {
-      if (nodeById.get(id)?.kind === "rcd" && !assignedRcdIds.has(id)) addError(`Линия ${circuit.lineMark}: неучтённое УЗО`, `Фазный путь проходит через УЗО ${nodeById.get(id)?.mark ?? id}, отсутствующее в списке цепи.`);
-    }
-    for (const id of neutralPath ?? []) {
-      if (nodeById.get(id)?.kind === "rcd" && !assignedRcdIds.has(id)) addError(`Линия ${circuit.lineMark}: неучтённое УЗО N`, `Путь N проходит через УЗО ${nodeById.get(id)?.mark ?? id}, отсутствующее в списке цепи.`);
+    for (const rcdNode of topology.nodes.filter((node) => node.kind === "rcd")) {
+      const phaseTraversesRcd = !!circuit.phase &&
+        !!pathExists(topology.connections, topology.sourceNodeId, rcdNode.id, circuit.phase) &&
+        !!pathExists(topology.connections, rcdNode.id, circuit.phaseTerminalId, circuit.phase);
+      const neutralTraversesRcd =
+        !!pathExists(topology.connections, neutralStart, rcdNode.id, "N") &&
+        !!pathExists(topology.connections, rcdNode.id, circuit.neutralTerminalId, "N");
+      if ((phaseTraversesRcd || neutralTraversesRcd) && !assignedRcdIds.has(rcdNode.id)) {
+        addError(`Линия ${circuit.lineMark}: неучтённое УЗО`, `Фактический граф проводников проходит через УЗО ${rcdNode.mark ?? rcdNode.id}, но оно отсутствует в списке УЗО этой линии.`);
+      }
     }
     if (circuit.rcdMarks.length && (!phasePath || !neutralPath)) {
       addError(`Линия ${circuit.lineMark}: цепь УЗО`, "Фазный и нулевой рабочий проводники должны проходить через все назначенные УЗО этой цепи.");
