@@ -561,6 +561,14 @@
 .dark main > section > div[class*="max-w-7xl"] {
   position: relative;
 }
+/* Keep catalogue card titles compact; the global editorial h2 scale is for section headings only. */
+.dark main article.bg-card h2 {
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-wrap: pretty;
+}
 .dark main h2 {
   max-width: 17ch;
   font-size: clamp(2rem, 4.5vw, 3.65rem);
