@@ -50,7 +50,7 @@ export function PanelTopologyEditor({ design, grounding, topology, onChange }: P
   };
   const nodeOptions = topology?.nodes ?? [];
   const terminalOptions = nodeOptions.filter((node) => node.kind === "terminal");
-  const breakerOptions = nodeOptions.filter((node) => node.kind === "breaker");
+  const breakerOptions = nodeOptions.filter((node) => node.kind === "breaker" && node.id !== topology?.mainBreakerNodeId);
   const busOptions = nodeOptions.filter((node) => node.kind === "n-bus");
   const peOptions = nodeOptions.filter((node) => node.kind === "pe-bus");
 
@@ -95,6 +95,12 @@ export function PanelTopologyEditor({ design, grounding, topology, onChange }: P
           </select>
         </div>
         <div className={fieldClass}>
+          <Label>Вводной автомат</Label>
+          <select className={selectClass} value={topology.mainBreakerNodeId ?? ""} onChange={(e) => update({ mainBreakerNodeId: e.target.value || null })}>
+            <option value="">Не выбран</option>{nodeOptions.filter((n) => n.kind === "breaker").map((n) => <option key={n.id} value={n.id}>{n.mark || n.label} · {n.id}</option>)}
+          </select>
+        </div>
+        <div className={fieldClass}>
           <Label>Узел источника</Label>
           <select className={selectClass} value={topology.sourceNodeId} onChange={(e) => update({ sourceNodeId: e.target.value })}>
             <option value="">Не выбран</option>{nodeOptions.filter((n) => n.kind === "source").map((n) => <option key={n.id} value={n.id}>{n.label} · {n.id}</option>)}
@@ -128,7 +134,8 @@ export function PanelTopologyEditor({ design, grounding, topology, onChange }: P
             <div className={fieldClass}><Label>Маркировка аппарата</Label><Input value={node.mark ?? ""} onChange={(e) => updateNode(index, { mark: e.target.value || undefined })} placeholder="QD1 / QF2" /></div>
             <div className="flex items-end gap-2">
               {node.kind === "terminal" && <select className={selectClass} value={node.terminal ?? ""} onChange={(e) => updateNode(index, { terminal: (e.target.value || undefined) as PanelTopologyNode["terminal"] })}><option value="">Роль клеммы</option><option value="phase">Фаза</option><option value="neutral">N</option><option value="protective">PE</option></select>}
-              {node.kind === "rcd" && <select className={selectClass} value={node.poles ?? ""} onChange={(e) => updateNode(index, { poles: e.target.value ? Number(e.target.value) as 2 | 4 : undefined })}><option value="">Полюса</option><option value="2">2P</option><option value="4">4P</option></select>}
+              {node.kind === "rcd" && <select className={selectClass} value={node.poles ?? ""} onChange={(e) => updateNode(index, { poles: e.target.value ? Number(e.target.value) as 2 | 4 : undefined })}><option value="">Полюса УЗО</option><option value="2">2P</option><option value="4">4P</option></select>}
+              {node.kind === "breaker" && <select className={selectClass} value={node.poles ?? ""} onChange={(e) => updateNode(index, { poles: e.target.value ? Number(e.target.value) as 1 | 2 | 3 | 4 : undefined })}><option value="">Полюса автомата</option><option value="1">1P</option><option value="2">2P</option><option value="3">3P</option><option value="4">4P</option></select>}
               <Button size="sm" variant="ghost" onClick={() => update({ nodes: topology.nodes.filter((_, i) => i !== index) })}>Удалить</Button>
             </div>
           </div>
