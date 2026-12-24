@@ -333,6 +333,9 @@ export function validatePanelTopology(
     if (!circuit.phase) addMissing(`Линия ${circuit.lineMark}: фаза`, "Не назначена фаза линии.", `Фаза линии ${circuit.lineMark}`);
     else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет подтверждённого фазного пути через назначенные аппараты до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
     if (!breaker) addError(`Линия ${circuit.lineMark}: автомат`, `В топологии не найден узел автомата ${circuit.breakerMark}.`);
+    if (breaker && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([breaker.id]))) {
+      addError(`Линия ${circuit.lineMark}: обход автомата`, `Существует фазный путь линии в обход автомата ${circuit.breakerMark}.`);
+    }
     if (circuit.rcdMark && rcd && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([rcd.id]))) {
       addError(`Линия ${circuit.lineMark}: обход УЗО`, `Существует фазный путь линии в обход назначенного УЗО ${circuit.rcdMark}.`);
     }
@@ -358,6 +361,17 @@ export function validatePanelTopology(
         if (!neutralPath) addError(`Линия ${circuit.lineMark}: N через УЗО`, `Нулевой рабочий проводник линии не проходит через то же УЗО ${circuit.rcdMark}.`);
       }
     }
+  }
+
+  const busOwners = new Map<string, Set<string>>();
+  for (const circuit of topology.circuits) {
+    if (!circuit.rcdMark) continue;
+    const owners = busOwners.get(circuit.neutralBusId) ?? new Set<string>();
+    owners.add(circuit.rcdMark);
+    busOwners.set(circuit.neutralBusId, owners);
+  }
+  for (const [busId, owners] of busOwners) {
+    if (owners.size > 1) addError("Изоляция N-шин УЗО", `N-шина ${busId} объединяет выходы независимых УЗО: ${[...owners].join(", ")}.`);
   }
 
   for (const lineMark of expectedLines) {
