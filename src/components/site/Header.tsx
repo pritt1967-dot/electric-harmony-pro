@@ -164,9 +164,25 @@ function NewYearTicker() {
       <span className="new-year-ticker__beam new-year-ticker__beam--one" aria-hidden="true" />
       <span className="new-year-ticker__beam new-year-ticker__beam--two" aria-hidden="true" />
       <div className="new-year-ticker__inner">
-        <span className="new-year-ticker__greeting">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ</span>
-        <span className="new-year-ticker__second">И РОЖДЕСТВОМ</span>
-        <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
+        <div className="new-year-ticker__copy">
+          <span className="new-year-ticker__greeting">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ</span>
+          <span className="new-year-ticker__second">И РОЖДЕСТВОМ</span>
+          <span className="new-year-ticker__brand">S&amp;M ELECTRIC</span>
+        </div>
+        <svg className="new-year-ticker__goat" viewBox="0 0 96 76" role="img" aria-label="Золотой новогодний силуэт козы">
+          <defs>
+            <linearGradient id="sm-goat-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#fff2b0" />
+              <stop offset=".52" stopColor="#e9bd48" />
+              <stop offset="1" stopColor="#a97819" />
+            </linearGradient>
+          </defs>
+          <path d="M34 22 C27 12 27 5 31 2 C39 8 41 14 41 21 M59 21 C64 10 72 6 77 8 C75 17 70 23 64 27" fill="none" stroke="url(#sm-goat-gold)" strokeWidth="3" strokeLinecap="round" />
+          <path d="M27 27 L18 17 L20 35 C13 40 11 49 15 57 C20 67 34 70 49 66 C59 64 66 57 67 47 L76 39 L70 28 L59 25 C49 19 36 20 27 27Z" fill="#d9aa39" fillOpacity=".13" stroke="url(#sm-goat-gold)" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M24 31 C31 26 39 25 48 28 C54 30 58 36 58 43 C58 52 50 59 39 59 C29 59 22 53 22 44 C22 39 23 35 24 31Z" fill="none" stroke="url(#sm-goat-gold)" strokeWidth="1.8" />
+          <path d="M31 39 L33 40 M49 39 L51 40 M39 49 Q43 52 47 48 M17 58 L12 68 M29 63 L27 72 M55 61 L58 70 M64 54 L70 62" fill="none" stroke="#f4d36d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M76 17 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z M84 45 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5Z" fill="#fff0b0" opacity=".9" />
+        </svg>
       </div>
     </div>
   );
