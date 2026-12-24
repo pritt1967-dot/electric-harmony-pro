@@ -283,7 +283,7 @@ function ruleNBuses(p: VProject): VRuleResult {
     }
   }
 
-  if (conflicts.length) return { checks: [err(t, conflicts.join("; ") + ".")] };
+  if (conflicts.length) return { checks: [err(t, conflicts.join("; ") + ".")], missing: [...missing] };
   if (missing.size) {
     return {
       checks: [nodata(t, "Список N-шин и текстовая принадлежность линий не подтверждают фактическую схему соединений. Не хватает: " + [...missing].join("; ") + ".")],
@@ -300,7 +300,7 @@ function ruleNBuses(p: VProject): VRuleResult {
 function rulePe(p: VProject): VRuleResult {
   const t = "PE-шина";
   if (p.peBusPresent === false)
-    return { checks: [err(t, "В данных проекта указано отсутствие PE-шины.")], missing: ["Предусмотреть PE-шину согласно выбранной системе электроснабжения и проекту"] };
+    return { checks: [err(t, "В данных проекта указано отсутствие PE-шины.") ] };
   if (p.peBusPresent == null)
     return { checks: [nodata(t, "Наличие PE-шины не указано.")], missing: ["Наличие и конструкция PE-шины"] };
   return {
