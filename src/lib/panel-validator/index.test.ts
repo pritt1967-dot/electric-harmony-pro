@@ -236,11 +236,13 @@ describe("Panel structural topology edge cases", () => {
     version: 1,
     system: "TN-C-S",
     sourceNodeId: "source",
+    mainBreakerNodeId: "main-breaker",
     penSplitNodeId: "split",
     peBusNodeId: "pe-bus",
     nBusNodeIds: ["n-bus"],
     nodes: [
       { id: "source", kind: "source", label: "Ввод" },
+      { id: "main-breaker", kind: "breaker", label: "Вводной автомат QF1", mark: "QF1", poles: 3 },
       { id: "split", kind: "pen-split", label: "Точка разделения PEN" },
       { id: "pe-bus", kind: "pe-bus", label: "PE" },
       { id: "n-bus", kind: "n-bus", label: "N после QD1" },
@@ -252,7 +254,8 @@ describe("Panel structural topology edge cases", () => {
     ],
     connections: [
       { id: "pen-in", from: "source", to: "split", conductor: "PEN" },
-      { id: "l-in", from: "source", to: "rcd", conductor: "L1" },
+      { id: "l-in", from: "source", to: "main-breaker", conductor: "L1" },
+      { id: "l-main-rcd", from: "main-breaker", to: "rcd", conductor: "L1" },
       { id: "l-rcd-breaker", from: "rcd", to: "breaker", conductor: "L1" },
       { id: "l-out", from: "breaker", to: "load-l", conductor: "L1" },
       { id: "n-in", from: "split", to: "rcd", conductor: "N" },
