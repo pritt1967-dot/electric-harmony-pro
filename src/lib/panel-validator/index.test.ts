@@ -212,7 +212,7 @@ describe("Panel structural topology", () => {
     topology.connections = topology.connections.filter((edge) => edge.id !== "n-in" && edge.id !== "n-rcd-bus");
     topology.connections.push({ id: "n-bypass", from: "split", to: "n-bus", conductor: "N" });
     const result = validatePanelTopology(topology, ["QF2"]);
-    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: N через УЗО"));
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: обход N через УЗО"));
   });
 
   it("reports lines that have no explicit circuit mapping", () => {
