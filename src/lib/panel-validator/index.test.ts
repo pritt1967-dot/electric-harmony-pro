@@ -418,3 +418,39 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     const result = validatePanelTopology(topology, ["QF2"]);
     assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: N через вводной автомат"));
   });
+
+
+  it("rejects a line whose actual N path traverses an RCD omitted from its mapping", () => {
+    const topology = validTopology();
+    topology.circuits[0]!.rcdMarks = [];
+    const result = validatePanelTopology(topology, ["QF2"]);
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Линия QF2: неучтённое УЗО"));
+  });
+
+  it("compares topology with the current input grounding choice, not a stale design summary", () => {
+    const topology = validTopology();
+    const result = validatePanel({
+      input: { phases: "3", grounding: "TN-S" },
+      design: { summary: { grounding: "TN-C-S" }, topology },
+    });
+    assert.ok(result.checks.some((check) => check.status === "ERROR" && check.title === "Система заземления"));
+  });
+
+  it("does not flag PEN itself as an error for an explicitly unsupported TN-C model", () => {
+    const result = validatePanelTopology({
+      version: 1,
+      system: "TN-C",
+      sourceNodeId: "SRC",
+      peBusNodeId: "PE",
+      nBusNodeIds: [],
+      nodes: [
+        { id: "SRC", kind: "source", label: "Ввод" },
+        { id: "PE", kind: "pe-bus", label: "PE" },
+        { id: "PEN-LOAD", kind: "terminal", label: "PEN к нагрузке", terminal: "protective" },
+      ],
+      connections: [{ id: "pen", from: "SRC", to: "PEN-LOAD", conductor: "PEN" }],
+      circuits: [],
+    });
+    assert.equal(result.checks.some((check) => check.status === "ERROR"), false);
+    assert.ok(result.checks.some((check) => check.status === "INSUFFICIENT_DATA" && check.title === "Система TN-C"));
+  });
