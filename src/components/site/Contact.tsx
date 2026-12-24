@@ -104,7 +104,15 @@ export function Contact() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      await submit({ data: result.data });
+      const response = await submit({ data: result.data });
+      if (!response.saved) {
+        setSubmitError(
+          response.notified
+            ? "Заявка принята в уведомление, но не сохранилась в системе. Чтобы не потерять обращение, пожалуйста, позвоните нам по указанному телефону."
+            : "Не удалось сохранить заявку. Попробуйте ещё раз или позвоните нам.",
+        );
+        return;
+      }
       setSent(true);
       form.reset();
     } catch {
