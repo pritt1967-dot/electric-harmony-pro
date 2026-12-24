@@ -42,7 +42,7 @@ export type PanelTopologyConnection = {
 
 export type PanelTopologyCircuit = {
   lineMark: string;
-  phase: "L1" | "L2" | "L3";
+  phase: "L1" | "L2" | "L3" | "";
   phaseTerminalId: string;
   neutralTerminalId: string;
   protectiveTerminalId: string;
@@ -224,7 +224,7 @@ export function validatePanelTopology(
     }
   }
 
-  // PEN не должен проходить через УЗО, автомат или иной коммутационный узел.
+  // PE не подключается к клеммам УЗО, даже если эта ветвь не выбрана конкретной линией.\n  for (const edge of topology.connections.filter((item) => item.conductor === "PE")) {\n    for (const id of [edge.from, edge.to]) {\n      if (nodeById.get(id)?.kind === "rcd") addError("PE через УЗО", `PE подключён к узлу УЗО ${nodeById.get(id)?.mark ?? id}; защитный проводник должен обходить УЗО.`);\n    }\n  }\n\n  // PEN не должен проходить через УЗО, автомат или иной коммутационный узел.
   for (const edge of topology.connections.filter((item) => item.conductor === "PEN")) {
     for (const id of [edge.from, edge.to]) {
       const kind = nodeById.get(id)?.kind;
@@ -244,12 +244,14 @@ export function validatePanelTopology(
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
     const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;
 
-    if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет непрерывной фазной цепи от источника до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
+    if (!circuit.phase) addMissing(`Линия ${circuit.lineMark}: фаза`, "Не назначена фаза линии.", `Фаза линии ${circuit.lineMark}`);
+    else if (!phasePath) addMissing(`Линия ${circuit.lineMark}: фаза`, "Нет непрерывной фазной цепи от источника до клеммы нагрузки.", `Фазная цепь линии ${circuit.lineMark}`);
     else if (!breaker || !pathContains(phasePath, breaker.id)) addError(`Линия ${circuit.lineMark}: автомат`, `Фазная цепь не проходит через указанный автомат ${circuit.breakerMark}.`);
 
     if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет непрерывной цепи N от источника/разделения до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
     else if (!topology.nBusNodeIds.some((id) => pathContains(neutralPath, id))) addError(`Линия ${circuit.lineMark}: N-шина`, "N-цепь не проходит через заявленную N-шину.");
 
+    if (circuit.protectiveBusId !== topology.peBusNodeId) addError(`Линия ${circuit.lineMark}: PE-шина`, "Линия ссылается не на общую PE-шину проекта.");
     if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки.", `PE-цепь линии ${circuit.lineMark}`);
     else if (protectivePath.some((id) => nodeById.get(id)?.kind === "rcd")) addError(`Линия ${circuit.lineMark}: PE через УЗО`, "Защитный проводник PE ошибочно проведён через узел УЗО; PE должен обходить УЗО.");
 
@@ -281,4 +283,78 @@ export function validatePanelTopology(
     missing.add("Протокол измерения непрерывности PE/PEN и осмотр фактического монтажа");
   }
   return { checks: issues, missing: [...missing] };
+}
+
+
+/**
+ * Создаёт только пустой каркас узлов по уже имеющимся маркировкам проекта.
+ * Соединения намеренно НЕ генерируются: их должен подтвердить и заполнить инженер.
+ */
+export function createPanelTopologyDraft(
+  design: {
+    lines?: Array<{ mark: string; name?: string; phase?: string; rcd?: string }>;
+    rcd_groups?: Array<{ mark: string; lines?: string[]; rating?: string }>;
+  },
+  system: PanelTopologySystem,
+): PanelTopology {
+  const nodes: PanelTopologyNode[] = [
+    { id: "SRC", kind: "source", label: "Ввод питания" },
+    { id: "PE0", kind: "pe-bus", label: "Главная PE-шина" },
+  ];
+  if (system === "TN-C-S") {
+    nodes.push({ id: "PEN-SPLIT", kind: "pen-split", label: "Единственная точка разделения PEN" });
+  }
+  const nBusNodeIds: string[] = [];
+  const groups = design.rcd_groups ?? [];
+  if (!groups.length) {
+    nodes.push({ id: "N0", kind: "n-bus", label: "N-шина" });
+    nBusNodeIds.push("N0");
+  }
+  for (const group of groups) {
+    const safeMark = group.mark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
+    const rcdId = `RCD-${safeMark}`;
+    const nBusId = `N-${safeMark}`;
+    const polesMatch = group.rating?.match(/\b(2|4)\s*[PР]\b/i);
+    nodes.push({ id: rcdId, kind: "rcd", label: `УЗО ${group.mark}`, mark: group.mark, ...(polesMatch ? { poles: Number(polesMatch[1]) as 2 | 4 } : {}) });
+    nodes.push({ id: nBusId, kind: "n-bus", label: `N-шина после ${group.mark}` });
+    nBusNodeIds.push(nBusId);
+  }
+  const circuits: PanelTopologyCircuit[] = [];
+  for (const line of design.lines ?? []) {
+    const safeMark = line.mark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
+    const phaseTerminalId = `L-${safeMark}`;
+    const neutralTerminalId = `N-TERM-${safeMark}`;
+    const protectiveTerminalId = `PE-TERM-${safeMark}`;
+    nodes.push(
+      { id: phaseTerminalId, kind: "terminal", label: `Фаза нагрузки ${line.mark}`, terminal: "phase" },
+      { id: neutralTerminalId, kind: "terminal", label: `N нагрузки ${line.mark}`, terminal: "neutral" },
+      { id: protectiveTerminalId, kind: "terminal", label: `PE нагрузки ${line.mark}`, terminal: "protective" },
+      { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark },
+    );
+    const group = groups.find((item) => (item.lines ?? []).includes(line.mark));
+    const rcdMark = group?.mark ?? "";
+    const safeRcdMark = rcdMark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
+    circuits.push({
+      lineMark: line.mark,
+      phase: /^L[123]$/.test(line.phase ?? "") ? line.phase as "L1" | "L2" | "L3" : "",
+      phaseTerminalId,
+      neutralTerminalId,
+      protectiveTerminalId,
+      breakerMark: line.mark,
+      ...(rcdMark ? { rcdMark } : {}),
+      neutralBusId: rcdMark ? `N-${safeRcdMark}` : (nBusNodeIds[0] ?? "N0"),
+      protectiveBusId: "PE0",
+    });
+  }
+  return {
+    version: 1,
+    system,
+    sourceNodeId: "SRC",
+    ...(system === "TN-C-S" ? { penSplitNodeId: "PEN-SPLIT" } : {}),
+    peBusNodeId: "PE0",
+    nBusNodeIds,
+    nodes,
+    connections: [],
+    circuits,
+  };
 }
