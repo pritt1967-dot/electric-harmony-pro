@@ -380,6 +380,7 @@ it("detects a parallel phase path that bypasses the assigned breaker", () => {
     topology.connections = topology.connections.map((edge) => {
       if (edge.id === "l-in") return { ...edge, to: "rcd" };
       if (edge.id === "n-in") return { ...edge, to: "rcd" };
+      if (edge.id === "l-rcd-breaker" || edge.id === "n-rcd-bus") return { ...edge, from: "rcd-fire" };
       return edge;
     });
     topology.connections.push(
