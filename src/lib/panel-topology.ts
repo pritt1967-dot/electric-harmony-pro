@@ -186,6 +186,7 @@ function pathExistsAvoiding(
 export function validatePanelTopology(
   raw: unknown,
   expectedLines: string[] = [],
+  expectedSystem?: string,
 ): TopologyValidation {
   const topology = parseTopology(raw);
   if (!topology) {
@@ -200,6 +201,14 @@ export function validatePanelTopology(
   }
 
   const issues: TopologyIssue[] = [];
+  const expected = text(expectedSystem).toUpperCase().replace(/\\s/g, "");
+  if (expected && ["TN-C-S", "TN-S", "TN-C", "TT"].includes(expected) && expected !== topology.system) {
+    issues.push({
+      title: "Система заземления",
+      status: "ERROR",
+      detail: `В исходных данных выбрана система ${expected}, а в структурной модели указана ${topology.system}.`,
+    });
+  }
   const missing = new Set<string>();
   const addError = (title: string, detail: string) => issues.push({ title, status: "ERROR", detail });
   const addMissing = (title: string, detail: string, field: string) => {
@@ -238,6 +247,17 @@ export function validatePanelTopology(
   const peBus = nodeById.get(topology.peBusNodeId);
   if (!source || source.kind !== "source") addMissing("Ввод", "Не определён узел источника питания.", "Узел источника питания");
   if (!peBus || peBus.kind !== "pe-bus") addMissing("PE-шина", "Не определена отдельная PE-шина.", "PE-шина и её узел");
+
+  if (topology.system === "TN-S" && source && peBus && !pathExists(topology.connections, source.id, peBus.id, "PE")) {
+    addMissing("PE-шина TN-S", "Не подтверждена отдельная PE-связь от источника до главной PE-шины.", "PE-связь от источника при TN-S");
+  }
+  if (topology.system === "TT" && peBus) {
+    const earthNodes = topology.nodes.filter((node) => node.kind === "earth");
+    if (!earthNodes.length) addMissing("Заземление TT", "Не задан узел собственного заземлителя системы TT.", "Узел заземляющего устройства TT");
+    else if (!earthNodes.some((node) => pathExists(topology.connections, node.id, peBus.id, "PE") || pathExists(topology.connections, peBus.id, node.id, "PE"))) {
+      addMissing("Заземление TT", "Не подтверждена PE-связь между заземляющим устройством и PE-шиной.", "Связь заземлителя TT с PE-шиной");
+    }
+  }
 
   const penSplits = topology.nodes.filter((node) => node.kind === "pen-split");
   if (topology.system === "TN-C-S") {
