@@ -10,7 +10,13 @@ function temporaryDirectory(prefix: string): string {
   return mkdtempSync(join(tmpdir(), prefix));
 }
 
-test('production launcher resolves the env file and server entry from any working directory', () => {
+test('production launcher resolves the env file and server entry from any working directory', (t) => {
+  // The launcher is a POSIX shell script. Windows does not provide `sh` by default,
+  // so this integration check runs on Linux and is explicitly skipped on Windows.
+  if (process.platform === 'win32') {
+    t.skip('requires POSIX sh; the production launcher is intentionally POSIX-only');
+    return;
+  }
   const appRoot = temporaryDirectory('sm-electric-launcher-');
   const otherDirectory = temporaryDirectory('sm-electric-other-cwd-');
   try {
@@ -32,7 +38,7 @@ test('production launcher resolves the env file and server entry from any workin
       env: { ...process.env, PATH: `${binDirectory}:${process.env['PATH'] ?? ''}`, CAPTURE_FILE: capture },
       encoding: 'utf8',
     });
-    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.status, 0, result.error?.message ?? result.stderr ?? 'shell launcher exited without stderr');
     assert.deepEqual(readFileSync(capture, 'utf8').trim().split('\n'), [
       appRoot,
       `--env-file=${join(appRoot, '.env.portfolio.production')}`,
