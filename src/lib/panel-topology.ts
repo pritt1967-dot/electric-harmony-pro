@@ -201,7 +201,7 @@ export function validatePanelTopology(
   }
 
   const issues: TopologyIssue[] = [];
-  const expected = text(expectedSystem).toUpperCase().replace(/\\s/g, "");
+  const expected = text(expectedSystem).toUpperCase().replace(/\s/g, "");
   if (expected && ["TN-C-S", "TN-S", "TN-C", "TT"].includes(expected) && expected !== topology.system) {
     issues.push({
       title: "Система заземления",
