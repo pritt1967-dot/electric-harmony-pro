@@ -457,6 +457,9 @@ export function createPanelTopologyDraft(
   if (system === "TN-C-S") {
     nodes.push({ id: "PEN-SPLIT", kind: "pen-split", label: "Единственная точка разделения PEN" });
   }
+  if (system === "TT") {
+    nodes.push({ id: "EARTH", kind: "earth", label: "Собственный заземлитель" });
+  }
   const nBusNodeIds: string[] = [];
   const groups = design.rcd_groups ?? [];
   if (!groups.length) {
