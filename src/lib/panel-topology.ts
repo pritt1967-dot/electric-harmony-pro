@@ -47,8 +47,8 @@ export type PanelTopologyCircuit = {
   neutralTerminalId: string;
   protectiveTerminalId: string;
   breakerMark: string;
-  /** Марка группового УЗО/дифзащиты; null — защита не указана в топологии. */
-  rcdMark?: string | null;
+  /** Марки групповых/вышестоящих УЗО в порядке от ввода к нагрузке. */
+  rcdMarks: string[];
   /** N-шина после группового УЗО; при отсутствии УЗО — соответствующая N-шина. */
   neutralBusId: string;
   protectiveBusId: string;
@@ -120,7 +120,7 @@ function parseTopology(value: unknown): PanelTopology | null {
     typeof circuit["neutralTerminalId"] === "string" &&
     typeof circuit["protectiveTerminalId"] === "string" &&
     typeof circuit["breakerMark"] === "string" &&
-    (circuit["rcdMark"] == null || typeof circuit["rcdMark"] === "string") &&
+    Array.isArray(circuit["rcdMarks"]) && circuit["rcdMarks"].every((mark) => typeof mark === "string") &&
     typeof circuit["neutralBusId"] === "string" &&
     typeof circuit["protectiveBusId"] === "string"
   )) return null;
@@ -362,12 +362,12 @@ export function validatePanelTopology(
     if (seenLines.has(circuit.lineMark)) addError("Групповые цепи", `Для линии ${circuit.lineMark} задано более одной структурной цепи.`);
     seenLines.add(circuit.lineMark);
     const breaker = nodeMarks.get(`breaker:${circuit.breakerMark}`);
-    const rcd = circuit.rcdMark ? nodeMarks.get(`rcd:${circuit.rcdMark}`) : undefined;
+    const rcdNodes = circuit.rcdMarks.map((mark) => nodeMarks.get(`rcd:${mark}`));
     const phasePath = circuit.phase
-      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", rcd?.id ?? ""])
+      ? pathExistsThrough(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, [breaker?.id ?? "", ...rcdNodes.flatMap((node) => node ? [node.id] : [])])
       : null;
     const neutralStart = topology.system === "TN-C-S" ? (topology.penSplitNodeId ?? "") : topology.sourceNodeId;
-    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [rcd?.id ?? "", circuit.neutralBusId]);
+    const neutralPath = pathExistsThrough(topology.connections, neutralStart, circuit.neutralTerminalId, "N", [...rcdNodes.flatMap((node) => node ? [node.id] : []), circuit.neutralBusId]);
     const protectivePath = pathExistsAvoiding(
       topology.connections,
       circuit.protectiveBusId,
@@ -382,38 +382,48 @@ export function validatePanelTopology(
     if (breaker && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([breaker.id]))) {
       addError(`Линия ${circuit.lineMark}: обход автомата`, `Существует фазный путь линии в обход автомата ${circuit.breakerMark}.`);
     }
-    if (circuit.rcdMark && rcd && circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([rcd.id]))) {
-      addError(`Линия ${circuit.lineMark}: обход УЗО`, `Существует фазный путь линии в обход назначенного УЗО ${circuit.rcdMark}.`);
+    if (new Set(circuit.rcdMarks).size !== circuit.rcdMarks.length) {
+      addError(`Линия ${circuit.lineMark}: УЗО`, "В списке УЗО одной цепи есть повторяющиеся маркировки.");
+    }
+    for (let index = 0; index < circuit.rcdMarks.length; index += 1) {
+      const mark = circuit.rcdMarks[index]!;
+      const rcdNode = rcdNodes[index];
+      if (!rcdNode) {
+        addError(`Линия ${circuit.lineMark}: УЗО`, `В топологии не найден узел УЗО ${mark}.`);
+        continue;
+      }
+      if (rcdNode.poles == null) addMissing(`УЗО ${mark}: полюсность`, "Не указана полюсность УЗО.", `Полюсность УЗО ${mark}`);
+      if (circuit.phase && pathExistsAvoiding(topology.connections, topology.sourceNodeId, circuit.phaseTerminalId, circuit.phase, new Set([rcdNode.id]))) {
+        addError(`Линия ${circuit.lineMark}: обход УЗО`, `Существует фазный путь линии в обход назначенного УЗО ${mark}.`);
+      }
+      if (pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcdNode.id]))) {
+        addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${mark}.`);
+      }
     }
 
-    if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенное УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
+    if (!neutralPath) addMissing(`Линия ${circuit.lineMark}: N`, "Нет подтверждённого пути N через назначенные УЗО и N-шину до клеммы нагрузки.", `N-цепь линии ${circuit.lineMark}`);
     if (!topology.nBusNodeIds.includes(circuit.neutralBusId) || nodeById.get(circuit.neutralBusId)?.kind !== "n-bus") {
       addError(`Линия ${circuit.lineMark}: N-шина`, "Для цепи выбрана N-шина, отсутствующая в списке N-шин проекта.");
     }
-    if (circuit.rcdMark && rcd && !pathExists(topology.connections, rcd.id, circuit.neutralBusId, "N")) {
-      addError(`Линия ${circuit.lineMark}: N-шина после УЗО`, `N-шина ${circuit.neutralBusId} не расположена электрически после УЗО ${circuit.rcdMark}.`);
-    }
-    if (circuit.rcdMark && rcd && pathExistsAvoiding(topology.connections, neutralStart, circuit.neutralTerminalId, "N", new Set([rcd.id]))) {
-      addError(`Линия ${circuit.lineMark}: обход N через УЗО`, `Существует путь N линии в обход назначенного УЗО ${circuit.rcdMark}.`);
+    const lastRcd = rcdNodes[rcdNodes.length - 1];
+    if (lastRcd && !pathExists(topology.connections, lastRcd.id, circuit.neutralBusId, "N")) {
+      addError(`Линия ${circuit.lineMark}: N-шина после УЗО`, `N-шина ${circuit.neutralBusId} не расположена электрически после последнего УЗО ${circuit.rcdMarks[circuit.rcdMarks.length - 1]}.`);
     }
 
     if (circuit.protectiveBusId !== topology.peBusNodeId) addError(`Линия ${circuit.lineMark}: PE-шина`, "Линия ссылается не на общую PE-шину проекта.");
     if (!protectivePath) addMissing(`Линия ${circuit.lineMark}: PE`, "Нет непрерывной PE-цепи от PE-шины до защитной клеммы нагрузки в обход всех УЗО.", `PE-цепь линии ${circuit.lineMark}`);
 
-    if (circuit.rcdMark) {
-      if (!rcd) addError(`Линия ${circuit.lineMark}: УЗО`, `В топологии не найден узел УЗО ${circuit.rcdMark}.`);
-      else {
-        if (!phasePath) addError(`Линия ${circuit.lineMark}: фаза через УЗО`, `Фазный проводник линии не проходит через назначенное УЗО ${circuit.rcdMark}.`);
-        if (!neutralPath) addError(`Линия ${circuit.lineMark}: N через УЗО`, `Нулевой рабочий проводник линии не проходит через то же УЗО ${circuit.rcdMark}.`);
-      }
+    if (circuit.rcdMarks.length && (!phasePath || !neutralPath)) {
+      addError(`Линия ${circuit.lineMark}: цепь УЗО`, "Фазный и нулевой рабочий проводники должны проходить через все назначенные УЗО этой цепи.");
     }
   }
 
   const busOwners = new Map<string, Set<string>>();
   for (const circuit of topology.circuits) {
-    if (!circuit.rcdMark) continue;
+    const finalRcdMark = circuit.rcdMarks[circuit.rcdMarks.length - 1];
+    if (!finalRcdMark) continue;
     const owners = busOwners.get(circuit.neutralBusId) ?? new Set<string>();
-    owners.add(circuit.rcdMark);
+    owners.add(finalRcdMark);
     busOwners.set(circuit.neutralBusId, owners);
   }
   for (const [busId, owners] of busOwners) {
@@ -487,9 +497,10 @@ export function createPanelTopologyDraft(
       { id: protectiveTerminalId, kind: "terminal", label: `PE нагрузки ${line.mark}`, terminal: "protective" },
       { id: `BRK-${safeMark}`, kind: "breaker", label: `Автомат ${line.mark}`, mark: line.mark },
     );
-    const group = groups.find((item) => (item.lines ?? []).includes(line.mark));
-    const rcdMark = group?.mark ?? "";
-    const safeRcdMark = rcdMark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
+    const lineGroups = groups.filter((item) => (item.lines ?? []).includes(line.mark));
+    const rcdMarks = lineGroups.map((group) => group.mark);
+    const finalRcdMark = rcdMarks[rcdMarks.length - 1] ?? "";
+    const safeRcdMark = finalRcdMark.replace(/[^A-Za-zА-Яа-я0-9_-]/g, "_");
     circuits.push({
       lineMark: line.mark,
       phase: /^L[123]$/.test(line.phase ?? "") ? line.phase as "L1" | "L2" | "L3" : "",
@@ -497,8 +508,8 @@ export function createPanelTopologyDraft(
       neutralTerminalId,
       protectiveTerminalId,
       breakerMark: line.mark,
-      ...(rcdMark ? { rcdMark } : {}),
-      neutralBusId: rcdMark ? `N-${safeRcdMark}` : (nBusNodeIds[0] ?? "N0"),
+      rcdMarks,
+      neutralBusId: finalRcdMark ? `N-${safeRcdMark}` : (nBusNodeIds[0] ?? "N0"),
       protectiveBusId: "PE0",
     });
   }
