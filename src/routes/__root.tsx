@@ -108,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         // Загрузочная анимация: мигающая молния на графитовом фоне.
         // Инлайн-CSS, чтобы работала до загрузки основного styles.css и JS.
-        children: `#app-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:oklch(0.175 0.006 265);opacity:1;transition:opacity .45s ease}#app-splash.splash-hide{opacity:0;pointer-events:none}#app-splash svg{width:112px;height:112px;filter:drop-shadow(0 0 6px rgba(255,240,160,.95)) drop-shadow(0 0 20px rgba(247,207,0,.8)) drop-shadow(0 0 55px rgba(247,207,0,.45)) drop-shadow(0 0 110px rgba(247,207,0,.25));animation:splash-bolt 2.2s ease-in-out infinite}#app-splash .spark{animation:splash-spark 2.2s ease-in-out infinite}@keyframes splash-bolt{0%,100%{opacity:.45;transform:scale(1)}6%{opacity:1;transform:scale(1.05)}10%{opacity:.65}14%{opacity:1}44%{opacity:.5}50%{opacity:1;transform:scale(1.07)}54%{opacity:.7}58%{opacity:1;transform:scale(1)}}@keyframes splash-spark{0%,4%{opacity:0}6%{opacity:1}11%{opacity:0}13%{opacity:.8}17%{opacity:0}46%,48%{opacity:0}50%{opacity:1}56%{opacity:0}}@media (prefers-reduced-motion:reduce){#app-splash svg{animation:none;opacity:1}#app-splash .spark{animation:none;opacity:.5}}`,
+        children: `#app-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#202329 0%,#111419 52%,#080a0d 100%);opacity:1;transition:opacity .55s ease}#app-splash.splash-hide{opacity:0;pointer-events:none}#app-splash .sm-splash-mark{position:relative;display:block;width:min(520px,84vw);max-height:58vh;aspect-ratio:3/2;isolation:isolate}#app-splash .sm-splash-mark img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.42))}#app-splash .sm-splash-bolt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen;animation:sm-splash-flicker 3.4s ease-in-out infinite}#app-splash .sm-splash-bolt .bolt-halo{fill:none;stroke:#ffc72c;stroke-width:34;stroke-linecap:round;stroke-linejoin:round;opacity:.72;filter:blur(10px)}#app-splash .sm-splash-bolt .bolt-core{fill:none;stroke:#fff2b0;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.88;filter:blur(1.5px)}@keyframes sm-splash-flicker{0%,25%,100%{opacity:.16;filter:drop-shadow(0 0 3px rgba(247,190,20,.25))}29%{opacity:1;filter:drop-shadow(0 0 17px rgba(255,199,44,.95)) drop-shadow(0 0 34px rgba(255,185,0,.55))}32%{opacity:.24}36%{opacity:.92;filter:drop-shadow(0 0 13px rgba(255,220,110,.9)) drop-shadow(0 0 28px rgba(255,185,0,.5))}41%,68%{opacity:.18}71%{opacity:.95;filter:drop-shadow(0 0 16px rgba(255,199,44,.9))}75%,88%{opacity:.2}}@media(prefers-reduced-motion:reduce){#app-splash .sm-splash-bolt{animation:none;opacity:.38}}`,
       },
     ],
     links: [
@@ -172,9 +172,12 @@ function RootShell({ children }: { children: ReactNode }) {
   const [splashGone, setSplashGone] = useState(false);
 
   useEffect(() => {
-    setSplashHiding(true);
-    const timer = window.setTimeout(() => setSplashGone(true), 500);
-    return () => window.clearTimeout(timer);
+    const hideTimer = window.setTimeout(() => setSplashHiding(true), 1300);
+    const removeTimer = window.setTimeout(() => setSplashGone(true), 1850);
+    return () => {
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(removeTimer);
+    };
   }, []);
 
   return (
@@ -189,149 +192,13 @@ function RootShell({ children }: { children: ReactNode }) {
             aria-hidden="true"
             className={splashHiding ? "splash-hide" : undefined}
           >
-            <svg viewBox="0 0 100 100" fill="none" role="presentation">
-              <defs>
-                <linearGradient
-                  id="smSplashBolt"
-                  x1="92"
-                  y1="21"
-                  x2="8"
-                  y2="79"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0" stopColor="#FFFBEB" />
-                  <stop offset="0.28" stopColor="#FFE566" />
-                  <stop offset="0.55" stopColor="#F7CF00" />
-                  <stop offset="1" stopColor="#B87E00" />
-                </linearGradient>
-                <linearGradient
-                  id="smSplashShine"
-                  x1="87"
-                  y1="24"
-                  x2="13"
-                  y2="76"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.9" />
-                  <stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.25" />
-                  <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {/* Молния тонкая, направлена под 55°: срез справа вверху, остриё слева внизу. */}
-              <path
-                d="M91.7 20.8 41.5 50.8 42.8 52.6 8.3 79.2 60.2 48 59 46.1Z"
-                fill="url(#smSplashBolt)"
-                stroke="#8A5C00"
-                strokeOpacity="0.45"
-                strokeWidth="0.5"
-                strokeLinejoin="round"
-              />
-              <path d="M87.4 24.2 48.3 47.5 48.5 46.9 87.6 23.5Z" fill="url(#smSplashShine)" />
-              <path
-                d="M12.4 76.8 39.3 56.1 38.8 55.9 11.9 76.6Z"
-                fill="url(#smSplashShine)"
-                opacity="0.5"
-              />
-
-              <g className="spark-group">
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0s" }}
-                  d="M92 26 87 21.5"
-                  stroke="#FFF3B0"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                />
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0.15s" }}
-                  d="M22 26 27.5 29.5"
-                  stroke="#FFE566"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                />
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0.3s" }}
-                  d="M62 62 68 58"
-                  stroke="#FFF3B0"
-                  strokeWidth="1"
-                  strokeLinecap="round"
-                />
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0.45s" }}
-                  d="M8 62 13 66"
-                  stroke="#FFE566"
-                  strokeWidth="1"
-                  strokeLinecap="round"
-                />
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0.6s" }}
-                  d="M26 92 21 87"
-                  stroke="#FFE566"
-                  strokeWidth="0.9"
-                  strokeLinecap="round"
-                />
-                <path
-                  className="spark"
-                  style={{ animationDelay: "0.75s" }}
-                  d="M88 72 82.5 68"
-                  stroke="#FFF3B0"
-                  strokeWidth="0.9"
-                  strokeLinecap="round"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.22s" }}
-                  cx="90"
-                  cy="34"
-                  r="0.8"
-                  fill="#FFF3B0"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.38s" }}
-                  cx="12"
-                  cy="30"
-                  r="0.8"
-                  fill="#FFE566"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.55s" }}
-                  cx="78"
-                  cy="56"
-                  r="0.7"
-                  fill="#FFE566"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.68s" }}
-                  cx="14"
-                  cy="90"
-                  r="0.7"
-                  fill="#FFF3B0"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.5s" }}
-                  cx="30"
-                  cy="10"
-                  r="0.7"
-                  fill="#FFE566"
-                />
-                <circle
-                  className="spark"
-                  style={{ animationDelay: "0.28s" }}
-                  cx="84"
-                  cy="84"
-                  r="0.8"
-                  fill="#FFF3B0"
-                />
-              </g>
-            </svg>
+            <div className="sm-splash-mark">
+              <img src="/logo-transparent.png" alt="S&M Electric — Safety & Mastery" />
+              <svg className="sm-splash-bolt" viewBox="0 0 1536 1024" fill="none" aria-hidden="true">
+                <path className="bolt-halo" d="M1062 24 L930 240 L954 228 L820 365 L845 365 L610 590 L645 585 L500 820" />
+                <path className="bolt-core" d="M1062 24 L930 240 L954 228 L820 365 L845 365 L610 590 L645 585 L500 820" />
+              </svg>
+            </div>
           </div>
         )}
         {children}
