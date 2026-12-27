@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SPLASH_DISCHARGE_SCRIPT } from "../components/site/splash-discharge-script";
 
 function NotFoundComponent() {
   return (
@@ -106,9 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     styles: [
       {
-        // Загрузочная анимация: мигающая молния на графитовом фоне.
+        // Загрузочная заставка: логотип на графитовом фоне и слой разрядов поверх него.
         // Инлайн-CSS, чтобы работала до загрузки основного styles.css и JS.
-        children: `#app-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#202329 0%,#111419 52%,#080a0d 100%);opacity:1;transition:opacity .55s ease}#app-splash.splash-hide{opacity:0;pointer-events:none}#app-splash .sm-splash-mark{position:relative;display:block;width:min(120px,28vw);max-height:16vh;aspect-ratio:3/2;isolation:isolate}#app-splash .sm-splash-mark img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.42))}#app-splash .sm-splash-bolt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen;transform-origin:51% 42%;animation:sm-logo-bolt-pulse 2.2s ease-in-out infinite}#app-splash .sm-splash-bolt .bolt-halo{fill:none;stroke:#ffc72c;stroke-width:58;stroke-linecap:round;stroke-linejoin:round;opacity:.7;filter:blur(5px)}#app-splash .sm-splash-bolt .bolt-core{fill:none;stroke:#fff2b0;stroke-width:19;stroke-linecap:round;stroke-linejoin:round;opacity:1;filter:blur(.35px)}@keyframes sm-logo-bolt-pulse{0%,100%{opacity:.72;transform:scale(1)}18%{opacity:.3;transform:scale(1.02)}23%{opacity:1;transform:scale(1.28);filter:drop-shadow(0 0 8px rgba(255,199,44,.95)) drop-shadow(0 0 18px rgba(255,185,0,.75))}27%{opacity:.42;transform:scale(1.04)}32%{opacity:1;transform:scale(1.2);filter:drop-shadow(0 0 7px rgba(255,220,110,.95)) drop-shadow(0 0 16px rgba(255,185,0,.65))}38%,85%{opacity:.7;transform:scale(1)}}@media(prefers-reduced-motion:reduce){#app-splash .sm-splash-bolt{animation:none;opacity:.38}}`,
+        children: `#app-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#202329 0%,#111419 52%,#080a0d 100%);opacity:1;transition:opacity .55s ease}#app-splash.splash-hide{opacity:0;pointer-events:none}#app-splash .sm-splash-mark{position:relative;display:block;width:min(120px,28vw);max-height:16vh;aspect-ratio:3/2;isolation:isolate}#app-splash .sm-splash-mark img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.42))}#app-splash .sm-splash-fx{position:absolute;left:-60%;top:-40%;width:220%;height:180%;pointer-events:none;mix-blend-mode:screen}`,
       },
     ],
     links: [
@@ -194,11 +195,10 @@ function RootShell({ children }: { children: ReactNode }) {
           >
             <div className="sm-splash-mark">
               <img src="/logo-transparent.png" alt="S&M Electric — Safety & Mastery" />
+              {/* Отдельный прозрачный слой разрядов; сам логотип остаётся неподвижным. */}
+              <canvas id="sm-splash-fx" className="sm-splash-fx" suppressHydrationWarning />
             </div>
-            <svg className="sm-splash-bolt" viewBox="0 0 1536 1024" fill="none" aria-hidden="true">
-                <path className="bolt-halo" d="M1060 22 L865 185 L950 170 L500 825 L675 600 L590 615 L1060 22" />
-                <path className="bolt-core" d="M1060 22 L865 185 L950 170 L500 825 L675 600 L590 615 L1060 22" />
-            </svg>
+            <script dangerouslySetInnerHTML={{ __html: SPLASH_DISCHARGE_SCRIPT }} />
           </div>
         )}
         {children}
